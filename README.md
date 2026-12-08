@@ -35,10 +35,17 @@ The Supabase project needs a private bucket named `uploads` and a public bucket 
 
 No Supabase values yet? Set `DB_CONNECTION=sqlite` in `.env`, leave `DB_URL` empty, and run `touch database/database.sqlite`.
 
+Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `backend/.env` before seeding the admin account.
+
 ```bash
+npm ci
+npm run build
 php artisan migrate
+php artisan db:seed --class=AdminSeeder
 php artisan serve
 ```
+
+Open the [Blade admin login](http://localhost:8000/admin/login) and sign in with the seeded account.
 
 ### Frontend
 
@@ -54,7 +61,7 @@ Open http://localhost:5173. The page should say **Database connected**.
 
 ## Checks
 
-From the project root, this runs the backend tests, the frontend tests and the build:
+From the project root, this runs the backend and frontend tests and builds both apps' assets:
 
 ```bash
 bash scripts/check.sh

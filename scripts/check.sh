@@ -7,6 +7,9 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 echo "== Backend tests"
 (cd "$root/backend" && php artisan test)
 
+echo "== Admin assets build"
+(cd "$root/backend" && npm run build)
+
 echo "== Frontend tests"
 (cd "$root/frontend" && npm run test -- --run)
 
