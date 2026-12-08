@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import controlStyle from './controlStyle'
 import Icon from './Icon'
-import pageWidth from './pageWidth'
+import pageWidth from '../../components/pageWidth'
 import ProfileMenu from './ProfileMenu'
 
 // "children" is whatever a screen puts between the wordmark and the buttons, such as the search box.

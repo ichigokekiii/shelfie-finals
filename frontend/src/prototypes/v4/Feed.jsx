@@ -4,7 +4,7 @@ import FilterPanel from './FilterPanel'
 import Header from './Header'
 import Icon from './Icon'
 import ListingCard from './ListingCard'
-import pageWidth from './pageWidth'
+import pageWidth from '../../components/pageWidth'
 
 const categoryTabs = [{ id: 0, name: 'All', slug: 'all' }, ...sampleCategories]
 

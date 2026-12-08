@@ -58,9 +58,23 @@ it.each([
 
   expect(await screen.findByRole('heading', { name: 'Your account' })).toBeInTheDocument()
   expect(screen.getByText(user.email)).toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: 'Log out' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Account: Ana' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
 
   expect(await screen.findByRole('alert')).toHaveTextContent('Could not log out. Please try again.')
   expect(screen.getByRole('heading', { name: 'Your account' })).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'Log out' })).toBeEnabled()
+  fireEvent.click(screen.getByRole('button', { name: 'Account: Ana' }))
+  expect(screen.getByRole('button', { name: 'Sign out' })).toBeEnabled()
+})
+
+it.each([
+  ['/sell', 'Sell an item'],
+  ['/me/listings', 'My listings'],
+  ['/saved', 'Saved'],
+  ['/messages', 'Messages'],
+])('shows a coming soon page to a member at %s', async (path, title) => {
+  api.get.mockResolvedValue({ data: { data: user } })
+  renderApp(path)
+
+  expect(await screen.findByRole('heading', { name: `${title} is coming soon` })).toBeInTheDocument()
 })

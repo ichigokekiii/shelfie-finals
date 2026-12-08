@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { sampleUpload } from '../sampleData'
 import Header from './Header'
 import ItemOutline from './ItemOutline'
-import pageWidth from './pageWidth'
+import pageWidth from '../../components/pageWidth'
 
 const secondaryButton =
   'min-h-11 min-w-11 underline underline-offset-8 hover:text-brand focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-brand'

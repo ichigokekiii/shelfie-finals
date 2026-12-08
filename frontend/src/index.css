@@ -3,8 +3,13 @@
 @theme {
   --color-brand: #1e6b3c;
   --color-paper: #fbfaf7;
+  /* Text, quiet text, dividers and errors. Use them as text-ink, border-line and so on. */
+  --color-ink: var(--color-stone-900);
+  --color-muted: var(--color-stone-600);
+  --color-line: var(--color-stone-200);
+  --color-danger: var(--color-red-800);
 }
 
 body {
-  @apply bg-paper text-stone-900 antialiased;
+  @apply bg-paper text-ink antialiased;
 }
