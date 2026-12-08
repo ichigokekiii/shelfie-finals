@@ -29,8 +29,8 @@ function ProfileMenu() {
     buttonRef.current.focus()
   }
 
+  // The menu stays open, so the user can see the progress and any error.
   async function handleSignOut() {
-    closeAndRefocus()
     setSignOutError('')
     setIsSigningOut(true)
     try {
@@ -95,10 +95,10 @@ function ProfileMenu() {
         hidden={!isOpen}
         className="absolute top-full right-4 z-20 mt-1 w-60 rounded-xl bg-paper p-2 shadow-[0_8px_30px_rgb(0_0_0/0.16)] sm:right-6 lg:right-8"
       >
-        <div className="px-3 pt-1 pb-3">
-          <p className="font-serif text-xl wrap-anywhere">{user.name}</p>
-          <p className="text-sm text-muted">Signed in</p>
-        </div>
+        <Link to="/account" onClick={closeAndRefocus} className="mb-2 block min-h-11 rounded-lg px-3 py-1 hover:bg-line/70 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand">
+          <span className="block font-serif text-xl wrap-anywhere">{user.name}</span>
+          <span className="block text-sm text-muted">Signed in</span>
+        </Link>
         <ul>
           <li className="mb-1">
             <Link to="/sell" onClick={closeAndRefocus} className={`${menuItem} bg-brand text-white hover:bg-ink`}>
@@ -121,14 +121,12 @@ function ProfileMenu() {
             </button>
           </li>
         </ul>
+        {signOutError && (
+          <p role="alert" className="px-3 pt-2 pb-1 text-sm text-danger">
+            {signOutError}
+          </p>
+        )}
       </div>
-
-      {/* Outside the menu, so the message stays visible after the menu closes. */}
-      {signOutError && (
-        <p role="alert" className="absolute top-full right-4 z-10 mt-1 rounded-lg border border-line bg-paper px-3 py-2 text-sm text-danger shadow-md sm:right-6 lg:right-8">
-          {signOutError}
-        </p>
-      )}
     </div>
   )
 }

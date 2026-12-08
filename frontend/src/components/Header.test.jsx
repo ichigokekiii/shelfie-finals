@@ -6,9 +6,9 @@ import Header from './Header'
 
 const member = { id: 1, name: 'Ana', email: 'ana@example.com' }
 
-function renderHeader(user) {
+function renderHeader(user, logout = vi.fn()) {
   render(
-    <AuthContext.Provider value={{ user, isLoading: false, logout: vi.fn() }}>
+    <AuthContext.Provider value={{ user, isLoading: false, logout }}>
       <MemoryRouter>
         <Header />
       </MemoryRouter>
@@ -35,6 +35,37 @@ it('opens the profile menu for a member', () => {
   expect(screen.getByRole('link', { name: 'My listings' })).toHaveAttribute('href', '/me/listings')
   expect(screen.getByRole('link', { name: 'Saved' })).toHaveAttribute('href', '/saved')
   expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
+})
+
+it('links the name at the top of the menu to the account page', () => {
+  renderHeader(member)
+  fireEvent.click(screen.getByRole('button', { name: 'Account: Ana' }))
+
+  expect(screen.getByRole('link', { name: /Signed in/ })).toHaveAttribute('href', '/account')
+})
+
+it('keeps the menu open and shows progress while signing out', () => {
+  // A promise that never finishes, so the menu stays in its "signing out" state.
+  renderHeader(member, vi.fn(() => new Promise(() => {})))
+  const button = screen.getByRole('button', { name: 'Account: Ana' })
+  fireEvent.click(button)
+
+  fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+
+  expect(button).toHaveAttribute('aria-expanded', 'true')
+  expect(screen.getByRole('button', { name: 'Signing out…' })).toBeDisabled()
+})
+
+it('shows a sign out error inside the menu', async () => {
+  renderHeader(member, vi.fn().mockRejectedValue(new Error('Network Error')))
+  const button = screen.getByRole('button', { name: 'Account: Ana' })
+  fireEvent.click(button)
+
+  fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+
+  const alert = await screen.findByRole('alert')
+  expect(alert).toHaveTextContent('Could not log out. Please try again.')
+  expect(document.getElementById(button.getAttribute('aria-controls'))).toContainElement(alert)
 })
 
 it.each([

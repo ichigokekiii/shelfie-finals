@@ -7,6 +7,7 @@ export default function ComingSoonPage({ title }) {
   return (
     <AppLayout>
       <EmptyState
+        headingLevel="h1"
         title={`${title} is coming soon`}
         message="This page is not ready yet."
         action={

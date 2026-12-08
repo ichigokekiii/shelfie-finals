@@ -63,7 +63,7 @@ it.each([
 
   expect(await screen.findByRole('alert')).toHaveTextContent('Could not log out. Please try again.')
   expect(screen.getByRole('heading', { name: 'Your account' })).toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: 'Account: Ana' }))
+  expect(screen.getByRole('button', { name: 'Account: Ana' })).toHaveAttribute('aria-expanded', 'true')
   expect(screen.getByRole('button', { name: 'Sign out' })).toBeEnabled()
 })
 
@@ -76,5 +76,5 @@ it.each([
   api.get.mockResolvedValue({ data: { data: user } })
   renderApp(path)
 
-  expect(await screen.findByRole('heading', { name: `${title} is coming soon` })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { level: 1, name: `${title} is coming soon` })).toBeInTheDocument()
 })
