@@ -13,6 +13,7 @@ use App\Models\User;
 use Database\Seeders\CategorySeeder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 
 uses(RefreshDatabase::class);
@@ -134,3 +135,7 @@ it('gives published photos a public URL and keeps uploads private', function () 
         ->and(config('filesystems.disks.uploads.root'))->not->toContain('app/public')
         ->and(config('filesystems.disks.uploads'))->not->toHaveKey('url');
 });
+
+it('indexes the columns the feed filters on', function (string $column) {
+    expect(Schema::hasIndex('listings', [$column]))->toBeTrue();
+})->with(['category_id', 'status']);
