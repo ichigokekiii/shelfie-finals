@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\BcryptPassword;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -25,7 +26,7 @@ class RegisterRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['bail', 'required', 'string', 'email', 'max:255', Rule::notIn([$adminEmail]), 'unique:users'],
-            'password' => ['required', 'string', 'confirmed', Password::defaults()],
+            'password' => ['bail', 'required', 'string', new BcryptPassword, 'confirmed', Password::defaults()],
         ];
     }
 

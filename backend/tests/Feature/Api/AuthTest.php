@@ -18,6 +18,13 @@ beforeEach(function () {
     ];
 });
 
+dataset('bcrypt-incompatible passwords', [
+    'above the byte limit' => str_repeat('a', 73),
+    'above the byte limit with multibyte characters' => str_repeat('é', 37),
+    'contains a null byte' => str_repeat('a', 8)."\0",
+    'is not a string' => [['password']],
+]);
+
 it('registers and signs in a member with a normalized email', function () {
     $this->withoutMiddleware(TrimStrings::class);
 
@@ -84,6 +91,26 @@ it('requires matching passwords on registration', function () {
     ])->assertUnprocessable()->assertJsonValidationErrors('password');
 });
 
+it('rejects passwords bcrypt cannot hash faithfully on registration', function (mixed $password) {
+    $this->postJson('/api/register', [
+        ...$this->registration,
+        'password' => $password,
+        'password_confirmation' => $password,
+    ])->assertUnprocessable()->assertJsonValidationErrors('password');
+
+    $this->assertDatabaseCount('users', 0);
+})->with('bcrypt-incompatible passwords');
+
+it('accepts a multibyte registration password at the 72-byte limit', function () {
+    $password = str_repeat('é', 36);
+
+    $this->postJson('/api/register', [
+        ...$this->registration,
+        'password' => $password,
+        'password_confirmation' => $password,
+    ])->assertCreated();
+});
+
 it('rejects registration without a session before creating a user', function () {
     $this->withoutHeader('Origin')
         ->postJson('/api/register', $this->registration)
@@ -115,6 +142,15 @@ it('rejects a wrong login password', function () {
 
     $this->assertGuest('web');
 });
+
+it('rejects passwords bcrypt cannot verify faithfully on login', function (mixed $password) {
+    $this->postJson('/api/login', [
+        'email' => 'ana@example.com',
+        'password' => $password,
+    ])->assertUnprocessable()->assertJsonValidationErrors('password');
+
+    $this->assertGuest('web');
+})->with('bcrypt-incompatible passwords');
 
 it('limits login to five attempts per minute', function () {
     $credentials = ['email' => 'ana@example.com', 'password' => 'wrong-password'];
