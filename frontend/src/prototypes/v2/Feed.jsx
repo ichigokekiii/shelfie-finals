@@ -1,24 +1,50 @@
 import { useState } from 'react'
 import { sampleCategories, sampleListings } from '../sampleData'
+import FilterPanel from './FilterPanel'
 import Header from './Header'
 import ListingCard from './ListingCard'
 
 const categoryTabs = [{ id: 0, name: 'All', slug: 'all' }, ...sampleCategories]
 
+// The prices are typed in pesos. An empty string means "no limit".
+const noFilters = { condition: '', minPrice: '', maxPrice: '', sort: 'newest' }
+
+function matchesFilters(listing, { condition, minPrice, maxPrice }) {
+  if (condition && listing.condition !== condition) return false
+  if (minPrice !== '' && listing.price_centavos < Number(minPrice) * 100) return false
+  if (maxPrice !== '' && listing.price_centavos > Number(maxPrice) * 100) return false
+  return true
+}
+
+function compareListings(first, second, sort) {
+  if (sort === 'cheapest') return first.price_centavos - second.price_centavos
+  if (sort === 'priciest') return second.price_centavos - first.price_centavos
+  return second.created_at.localeCompare(first.created_at)
+}
+
 function Feed() {
   const [search, setSearch] = useState('')
   const [categorySlug, setCategorySlug] = useState('all')
+  const [filters, setFilters] = useState(noFilters)
+  const [isPanelOpen, setIsPanelOpen] = useState(false)
   const [showEmpty, setShowEmpty] = useState(false)
   const [savedIds, setSavedIds] = useState(
     sampleListings.filter((listing) => listing.is_saved).map((listing) => listing.id),
   )
 
-  const matches = sampleListings.filter((listing) => {
-    const inCategory = categorySlug === 'all' || listing.category.slug === categorySlug
-    return inCategory && listing.title.toLowerCase().includes(search.trim().toLowerCase())
-  })
+  const matches = sampleListings
+    .filter((listing) => categorySlug === 'all' || listing.category.slug === categorySlug)
+    .filter((listing) => listing.title.toLowerCase().includes(search.trim().toLowerCase()))
+    .filter((listing) => matchesFilters(listing, filters))
+    .sort((first, second) => compareListings(first, second, filters.sort))
   const listings = showEmpty ? [] : matches
   const [leadListing, ...otherListings] = listings
+  // The two price boxes count as one "price range" filter.
+  const activeFilterCount = [
+    filters.condition !== '',
+    filters.minPrice !== '' || filters.maxPrice !== '',
+    filters.sort !== 'newest',
+  ].filter(Boolean).length
 
   function toggleSave(id) {
     if (savedIds.includes(id)) {
@@ -31,51 +57,76 @@ function Feed() {
   function clearFilters() {
     setSearch('')
     setCategorySlug('all')
+    setFilters(noFilters)
     setShowEmpty(false)
   }
 
   return (
     <section
       aria-label="Home feed"
-      className="mx-auto max-w-6xl px-5 pb-24 selection:bg-brand selection:text-white sm:px-10"
+      className="mx-auto max-w-7xl px-5 pb-24 selection:bg-brand selection:text-white sm:px-10"
     >
       <Header>
-        <label className="w-full sm:w-80">
+        <label className="block w-full md:ml-auto md:max-w-80">
           <span className="sr-only">Search listings</span>
           <input
             type="search"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Search listings"
-            className="w-full border-b border-stone-400 bg-transparent py-2 font-serif text-xl caret-brand placeholder:text-stone-600 focus-visible:border-brand focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            className="min-h-11 w-full border-b border-stone-400 bg-transparent py-2 font-serif text-xl caret-brand placeholder:text-stone-600 focus-visible:border-brand focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand"
           />
         </label>
       </Header>
 
-      <h2 className="mt-12 max-w-3xl font-serif text-5xl leading-none tracking-tight text-balance sm:mt-20 sm:text-7xl">
+      <h2 className="mt-5 font-serif text-3xl leading-none tracking-tight text-balance sm:text-4xl lg:text-5xl">
         Fresh off the shelf
       </h2>
 
-      <div className="mt-8 flex gap-7 overflow-x-auto border-b border-stone-300 px-1 pt-1 sm:mt-12 sm:gap-10">
-        {categoryTabs.map((category) => (
-          <button
-            key={category.id}
-            type="button"
-            aria-pressed={category.slug === categorySlug}
-            onClick={() => setCategorySlug(category.slug)}
-            className="shrink-0 border-b-4 border-transparent py-3 font-serif text-xl text-stone-600 hover:text-stone-900 focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-brand aria-pressed:border-brand aria-pressed:text-stone-900 sm:text-2xl"
-          >
-            {category.name}
-          </button>
-        ))}
+      <div className="mt-3 flex items-center gap-4 border-b border-stone-300">
+        {/* min-w-0 lets this row shrink, so it scrolls inside itself instead of widening the page. */}
+        <div
+          role="group"
+          aria-label="Category"
+          className="flex min-w-0 flex-1 gap-6 overflow-x-auto px-1 pt-1 sm:gap-9"
+        >
+          {categoryTabs.map((category) => (
+            <button
+              key={category.id}
+              type="button"
+              aria-pressed={category.slug === categorySlug}
+              onClick={() => setCategorySlug(category.slug)}
+              className="min-h-12 min-w-11 shrink-0 border-b-4 border-transparent font-serif text-lg text-stone-600 hover:text-stone-900 focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-brand aria-pressed:border-brand aria-pressed:text-stone-900 sm:text-xl"
+            >
+              {category.name}
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          aria-expanded={isPanelOpen}
+          aria-controls="v2-filters"
+          onClick={() => setIsPanelOpen(!isPanelOpen)}
+          className="my-1 min-h-11 shrink-0 rounded-full border border-stone-900 px-4 font-semibold tabular-nums hover:border-brand hover:text-brand focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand aria-expanded:bg-stone-900 aria-expanded:text-white sm:px-5"
+        >
+          Filters{activeFilterCount > 0 && ` (${activeFilterCount})`}
+        </button>
       </div>
 
+      {isPanelOpen && (
+        <FilterPanel id="v2-filters" filters={filters} onChange={setFilters} onClear={clearFilters} />
+      )}
+
+      <p role="status" className="sr-only">
+        {listings.length} listings shown
+      </p>
+
       {listings.length === 0 ? (
-        <div className="py-24 text-center sm:py-36">
+        <div className="py-16 text-center sm:py-24">
           <p className="font-serif text-4xl tracking-tight text-balance sm:text-5xl">
             Nothing on this shelf yet
           </p>
-          <p className="mt-4 text-lg text-stone-600">Try another word or category.</p>
+          <p className="mt-4 text-lg text-stone-600">Try another word, category or filter.</p>
           <button
             type="button"
             onClick={clearFilters}
@@ -86,7 +137,7 @@ function Feed() {
         </div>
       ) : (
         <>
-          <div className="mt-10 sm:mt-16">
+          <div className="mt-6">
             <ListingCard
               listing={leadListing}
               isLead
@@ -96,9 +147,9 @@ function Feed() {
           </div>
 
           {/* CSS columns give the masonry look: cards stack down each column. */}
-          <ul className="mt-12 columns-2 gap-4 sm:mt-24 sm:gap-10 lg:columns-3">
+          <ul className="mt-8 columns-2 gap-4 sm:columns-3 sm:gap-6 lg:columns-4 lg:gap-8">
             {otherListings.map((listing) => (
-              <li key={listing.id} className="mb-8 break-inside-avoid p-1 sm:mb-14">
+              <li key={listing.id} className="mb-8 break-inside-avoid p-1 sm:mb-10">
                 <ListingCard
                   listing={listing}
                   isSaved={savedIds.includes(listing.id)}
@@ -114,7 +165,7 @@ function Feed() {
         type="button"
         aria-pressed={showEmpty}
         onClick={() => setShowEmpty(!showEmpty)}
-        className="mt-8 rounded border border-dashed border-stone-500 px-4 py-2 text-sm focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        className="mt-8 min-h-11 rounded border border-dashed border-stone-500 px-4 text-sm focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand"
       >
         Prototype: preview empty state
       </button>

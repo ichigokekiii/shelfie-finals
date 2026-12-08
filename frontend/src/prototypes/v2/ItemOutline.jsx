@@ -1,6 +1,6 @@
 // One tappable outline on the photo. The box values are fractions from 0 to 1,
 // so percentages keep the outline on its object at every photo size.
-function ItemOutline({ candidate, number, isSelected, onToggle }) {
+function ItemOutline({ candidate, number, isSelected, isHighlighted, onToggle }) {
   const { x, y, width, height } = candidate.box
 
   return (
@@ -19,7 +19,7 @@ function ItemOutline({ candidate, number, isSelected, onToggle }) {
         isSelected
           ? 'border-4 border-brand shadow-[0_0_0_2px_white]'
           : 'border-2 border-dashed border-brand bg-white/20'
-      }`}
+      } ${isHighlighted ? 'bg-brand/25 outline-4 outline-offset-4 outline-stone-900' : ''}`}
     >
       <span
         aria-hidden="true"

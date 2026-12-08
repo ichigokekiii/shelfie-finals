@@ -10,32 +10,34 @@ function ListingCard({ listing, isLead, isSaved, onToggleSave }) {
       <a
         href={`#listing-${listing.id}`}
         className={`block focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-brand ${
-          isLead ? 'lg:grid lg:grid-cols-5 lg:items-end lg:gap-12' : ''
+          isLead ? 'flex items-end gap-4 sm:gap-10' : ''
         }`}
       >
         {/* min-h and the background keep the space readable if the photo fails to load. */}
         <img
           src={listing.images[0].url}
           alt={listing.title}
-          className={`w-full bg-stone-200 text-sm ${
-            isLead ? 'aspect-4/5 object-cover sm:aspect-3/2 lg:col-span-3' : 'min-h-40'
+          className={`bg-stone-200 text-sm ${
+            isLead
+              ? 'aspect-3/4 w-2/5 shrink-0 object-cover sm:aspect-auto sm:h-[min(42svh,24rem)] sm:w-auto sm:max-w-3/5 sm:min-w-48'
+              : 'min-h-40 w-full'
           }`}
         />
-        <div className={`min-w-0 wrap-anywhere ${isLead ? 'mt-5 lg:col-span-2 lg:mt-0' : 'mt-3'}`}>
+        <div className={`min-w-0 wrap-anywhere ${isLead ? 'flex-1' : 'mt-3'}`}>
           <h3
             className={`font-serif text-balance ${
               isLead
-                ? 'text-4xl leading-tight tracking-tight sm:text-5xl lg:text-6xl'
-                : 'line-clamp-2 text-lg leading-snug sm:text-2xl'
+                ? 'line-clamp-3 text-2xl leading-tight tracking-tight sm:text-4xl lg:text-5xl'
+                : 'line-clamp-2 text-lg leading-snug sm:text-xl'
             }`}
           >
             {listing.title}
           </h3>
           {isLead && (
-            <p className="mt-4 max-w-prose text-lg text-stone-600">{listing.description}</p>
+            <p className="mt-3 hidden max-w-prose text-lg text-stone-600 sm:block">{listing.description}</p>
           )}
           <p
-            className={`font-semibold tabular-nums ${isLead ? 'mt-6 text-3xl' : 'mt-1 text-base sm:text-lg'}`}
+            className={`font-semibold tabular-nums ${isLead ? 'mt-2 text-xl sm:mt-4 sm:text-3xl' : 'mt-1 text-base sm:text-lg'}`}
           >
             {formatPeso(listing.price_centavos)}
           </p>
