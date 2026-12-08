@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\User;
 use App\Rules\BcryptPassword;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -40,7 +41,7 @@ class AdminSeeder extends Seeder
         }
 
         $admin->name = 'Shelfie Admin';
-        $admin->password = $password;
+        $admin->password = Hash::make($password);
         $admin->role = 'admin';
         $admin->save();
     }

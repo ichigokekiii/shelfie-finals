@@ -25,6 +25,15 @@ it('creates one admin with a normalized email and hashed password', function () 
         ->and(Hash::check('test-only-password', $admin->password))->toBeTrue();
 });
 
+it('hashes a digest-shaped configured admin password as literal input', function () {
+    $password = Hash::make('synthetic test input');
+    config(['shelfie.admin.password' => $password]);
+
+    $this->seed(AdminSeeder::class);
+
+    expect(Hash::check($password, User::sole()->password))->toBeTrue();
+});
+
 it('updates the existing admin when the seeder runs again', function () {
     $this->seed(AdminSeeder::class);
     $adminId = User::sole()->id;

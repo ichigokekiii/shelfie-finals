@@ -8,6 +8,7 @@ use App\Http\Resources\UserResource;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 
 class RegisteredUserController extends Controller
 {
@@ -15,7 +16,9 @@ class RegisteredUserController extends Controller
     {
         abort_unless($request->hasSession(), 419);
 
-        $user = User::create($request->validated())->refresh();
+        $attributes = $request->validated();
+        $attributes['password'] = Hash::make($attributes['password']);
+        $user = User::create($attributes)->refresh();
 
         Auth::guard('web')->login($user);
         $request->session()->regenerate();

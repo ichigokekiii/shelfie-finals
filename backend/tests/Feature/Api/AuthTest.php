@@ -58,6 +58,20 @@ it('stores a password hash when registering', function () {
         ->and($user->password === 'member-password')->toBeFalse();
 });
 
+it('hashes a digest-shaped registration password as literal input', function () {
+    $password = Hash::make('synthetic test input');
+
+    $this->postJson('/api/register', [
+        ...$this->registration,
+        'password' => $password,
+        'password_confirmation' => $password,
+    ])->assertCreated();
+
+    $user = User::where('email', 'ana@example.com')->firstOrFail();
+
+    expect(Hash::check($password, $user->password))->toBeTrue();
+});
+
 it('rejects a duplicate email on registration', function () {
     User::factory()->create(['email' => 'ana@example.com']);
 
