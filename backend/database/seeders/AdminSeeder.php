@@ -3,7 +3,9 @@
 namespace Database\Seeders;
 
 use App\Models\User;
+use App\Rules\BcryptPassword;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use RuntimeException;
 
@@ -16,6 +18,19 @@ class AdminSeeder extends Seeder
 
         if ($email === '' || $password === '') {
             throw new RuntimeException('Set ADMIN_EMAIL and ADMIN_PASSWORD in backend/.env first.');
+        }
+
+        $errors = Validator::make(
+            ['email' => $email, 'password' => $password],
+            ['email' => ['required', 'email'], 'password' => ['required', new BcryptPassword]],
+        )->errors();
+
+        if ($errors->has('email')) {
+            throw new RuntimeException('Set a valid ADMIN_EMAIL in backend/.env.');
+        }
+
+        if ($errors->has('password')) {
+            throw new RuntimeException('Set a non-blank ADMIN_PASSWORD in backend/.env with at most 72 bytes and no null bytes.');
         }
 
         $admin = User::firstOrNew(['email' => $email]);

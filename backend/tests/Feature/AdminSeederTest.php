@@ -44,6 +44,28 @@ it('requires the configured admin credentials', function (string $setting) {
         ->toThrow(RuntimeException::class, 'Set ADMIN_EMAIL and ADMIN_PASSWORD in backend/.env first.');
 })->with(['shelfie.admin.email', 'shelfie.admin.password']);
 
+it('rejects an invalid configured admin email before creating a user', function () {
+    config(['shelfie.admin.email' => 'invalid-admin-email']);
+
+    expect(fn () => $this->seed(AdminSeeder::class))
+        ->toThrow(RuntimeException::class, 'Set a valid ADMIN_EMAIL in backend/.env.');
+
+    $this->assertDatabaseCount('users', 0);
+});
+
+it('rejects an unsupported configured admin password before creating a user', function (string $password) {
+    config(['shelfie.admin.password' => $password]);
+
+    expect(fn () => $this->seed(AdminSeeder::class))
+        ->toThrow(RuntimeException::class, 'Set a non-blank ADMIN_PASSWORD in backend/.env with at most 72 bytes and no null bytes.');
+
+    $this->assertDatabaseCount('users', 0);
+})->with([
+    'over 72 bytes' => str_repeat('é', 37),
+    'contains a null byte' => "test\0password",
+    'only whitespace' => '   ',
+]);
+
 it('refuses to promote or overwrite an existing member at the configured email', function () {
     $member = User::factory()->create(['email' => 'admin@test']);
     $originalAttributes = $member->fresh()->getRawOriginal();
