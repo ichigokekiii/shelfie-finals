@@ -85,22 +85,29 @@ function Feed() {
 
       <div className="mt-3 flex items-center gap-4 border-b border-stone-300">
         {/* min-w-0 lets this row shrink, so it scrolls inside itself instead of widening the page. */}
-        <div
-          role="group"
-          aria-label="Category"
-          className="flex min-w-0 flex-1 gap-6 overflow-x-auto px-1 pt-1 sm:gap-9"
-        >
-          {categoryTabs.map((category) => (
-            <button
-              key={category.id}
-              type="button"
-              aria-pressed={category.slug === categorySlug}
-              onClick={() => setCategorySlug(category.slug)}
-              className="min-h-12 min-w-11 shrink-0 border-b-4 border-transparent font-serif text-lg text-stone-600 hover:text-stone-900 focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-brand aria-pressed:border-brand aria-pressed:text-stone-900 sm:text-xl"
-            >
-              {category.name}
-            </button>
-          ))}
+        <div className="relative min-w-0 flex-1">
+          <div
+            role="group"
+            aria-label="Category"
+            className="flex gap-6 overflow-x-auto pt-1 pr-10 pl-1 sm:gap-9"
+          >
+            {categoryTabs.map((category) => (
+              <button
+                key={category.id}
+                type="button"
+                aria-pressed={category.slug === categorySlug}
+                onClick={() => setCategorySlug(category.slug)}
+                className="min-h-12 min-w-11 shrink-0 border-b-4 border-transparent font-serif text-lg text-stone-600 hover:text-stone-900 focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-brand aria-pressed:border-brand aria-pressed:text-stone-900 sm:text-xl"
+              >
+                {category.name}
+              </button>
+            ))}
+          </div>
+          {/* The fade hints that more categories are off to the right. */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-linear-to-l from-paper to-transparent lg:hidden"
+          />
         </div>
         <button
           type="button"

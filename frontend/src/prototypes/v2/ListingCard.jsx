@@ -10,7 +10,7 @@ function ListingCard({ listing, isLead, isSaved, onToggleSave }) {
       <a
         href={`#listing-${listing.id}`}
         className={`block focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-brand ${
-          isLead ? 'flex items-end gap-4 sm:gap-10' : ''
+          isLead ? 'flex items-end gap-4 sm:items-center sm:gap-10' : ''
         }`}
       >
         {/* min-h and the background keep the space readable if the photo fails to load. */}
@@ -19,7 +19,7 @@ function ListingCard({ listing, isLead, isSaved, onToggleSave }) {
           alt={listing.title}
           className={`bg-stone-200 text-sm ${
             isLead
-              ? 'aspect-3/4 w-2/5 shrink-0 object-cover sm:aspect-auto sm:h-[min(42svh,24rem)] sm:w-auto sm:max-w-3/5 sm:min-w-48'
+              ? 'aspect-3/4 w-2/5 shrink-0 object-cover sm:aspect-auto sm:h-72 sm:w-[55%] lg:h-80'
               : 'min-h-40 w-full'
           }`}
         />
