@@ -3,9 +3,10 @@ import pageWidth from './pageWidth'
 import ProfileMenu from './ProfileMenu'
 
 // "children" is whatever a screen puts between the wordmark and the buttons, such as the search box.
-function Header({ children }) {
+// "hasRule" draws a line under the header, for screens with no category row to draw it.
+function Header({ children, hasRule }) {
   return (
-    <header className="border-b border-stone-900">
+    <header className={hasRule ? 'border-b border-stone-200' : ''}>
       <div className={`${pageWidth} flex flex-wrap items-center gap-x-6 gap-y-2 py-3`}>
         <p className="font-serif text-2xl font-bold tracking-tight sm:text-3xl">Shelfie</p>
 

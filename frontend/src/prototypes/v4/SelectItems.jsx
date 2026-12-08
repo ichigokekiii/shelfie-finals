@@ -29,7 +29,7 @@ function SelectItems() {
       aria-label="Select items"
       className="pb-16 selection:bg-brand selection:text-white"
     >
-      <Header />
+      <Header hasRule />
 
       <div className={`${pageWidth} pt-5`}>
         <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
@@ -47,7 +47,7 @@ function SelectItems() {
               alt="Your uploaded photo of a shelf with items to sell"
               width="800"
               height="600"
-              className="block h-auto w-full bg-stone-200"
+              className="block h-auto w-full rounded-xl bg-stone-200"
             />
             {candidates.map((candidate, index) => (
               <ItemOutline

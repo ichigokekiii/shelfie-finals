@@ -67,7 +67,7 @@ function Feed() {
       className="pb-16 selection:bg-brand selection:text-white"
     >
       <Header>
-        <label className="block w-full md:ml-auto md:max-w-80">
+        <label className="block w-full md:max-w-xl">
           <span className="sr-only">Search listings</span>
           <input
             type="search"
@@ -81,7 +81,7 @@ function Feed() {
 
       <h2 className="sr-only">Home feed</h2>
 
-      <div className="border-b border-stone-300">
+      <div className="border-b border-stone-200">
         <div className={`${pageWidth} flex items-center gap-4`}>
           {/* min-w-0 lets this row shrink, so it scrolls inside itself instead of widening the page. */}
           <div className="relative min-w-0 flex-1">
@@ -113,7 +113,7 @@ function Feed() {
             aria-expanded={isPanelOpen}
             aria-controls="v4-filters"
             onClick={() => setIsPanelOpen(!isPanelOpen)}
-            className="mt-2 mb-1 min-h-11 shrink-0 rounded-full border border-stone-900 px-4 font-semibold tabular-nums hover:border-brand hover:text-brand focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand aria-expanded:bg-stone-900 aria-expanded:text-white sm:px-5"
+            className="mt-2 mb-1 min-h-11 shrink-0 rounded-full border border-stone-300 px-4 font-serif text-lg tabular-nums hover:border-brand hover:text-brand focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand aria-expanded:bg-stone-900 aria-expanded:text-white sm:px-5 sm:text-xl"
           >
             Filters{activeFilterCount > 0 && ` (${activeFilterCount})`}
           </button>
