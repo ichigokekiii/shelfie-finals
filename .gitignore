@@ -1,0 +1,23 @@
+# Local only: AI agent folders, rule files and the shared project handoff
+
+# Agent and editor tool folders
+.agents/
+.claude/
+.codex/
+.cursor/
+.gemini/
+.impeccable/
+.opencode/
+.skilling/
+.superpowers/
+.windsurf/
+
+# Agent rule files, at any depth
+AGENTS.md
+CLAUDE.md
+CLAUDE.local.md
+GEMINI.md
+
+# Handoff documents, specs, plans and prompts, and the script that checks them
+/handoff/
+/scripts/check-handoff.sh
