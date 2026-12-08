@@ -164,10 +164,10 @@ export const sampleListings = [
   },
   {
     id: 11,
-    title: 'Drawing tablet',
+    title: 'Drawing tablet with pen, spare nibs and the original box, barely used',
     description: 'Still in the box with the pen.',
     condition: 'new',
-    price_centavos: 220000,
+    price_centavos: 125000000,
     status: 'available',
     category: school,
     images: photo(11, 800, 600),
