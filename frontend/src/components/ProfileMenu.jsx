@@ -9,7 +9,7 @@ const menuItem =
 
 const pageLinks = [
   { label: 'My listings', icon: 'listings', to: '/me/listings' },
-  { label: 'Saved', icon: 'bookmark', to: '/saved' },
+  { label: 'Saved', icon: 'bookmark', to: '/me/saved' },
 ]
 
 // The avatar button and the small menu it opens. Only render it for a signed-in user.
@@ -95,7 +95,7 @@ function ProfileMenu() {
         hidden={!isOpen}
         className="absolute top-full right-4 z-20 mt-1 w-60 rounded-xl bg-paper p-2 shadow-[0_8px_30px_rgb(0_0_0/0.16)] sm:right-6 lg:right-8"
       >
-        <Link to="/account" onClick={closeAndRefocus} className="mb-2 block min-h-11 rounded-lg px-3 py-1 hover:bg-line/70 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand">
+        <Link to="/me/about" onClick={closeAndRefocus} className="mb-2 block min-h-11 rounded-lg px-3 py-1 hover:bg-line/70 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand">
           <span className="block font-serif text-xl wrap-anywhere">{user.name}</span>
           <span className="block text-sm text-muted">Signed in</span>
         </Link>

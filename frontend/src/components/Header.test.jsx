@@ -33,15 +33,15 @@ it('opens the profile menu for a member', () => {
 
   expect(screen.getByRole('link', { name: 'Sell an item' })).toHaveAttribute('href', '/sell')
   expect(screen.getByRole('link', { name: 'My listings' })).toHaveAttribute('href', '/me/listings')
-  expect(screen.getByRole('link', { name: 'Saved' })).toHaveAttribute('href', '/saved')
+  expect(screen.getByRole('link', { name: 'Saved' })).toHaveAttribute('href', '/me/saved')
   expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
 })
 
-it('links the name at the top of the menu to the account page', () => {
+it('links the name at the top of the menu to the About tab', () => {
   renderHeader(member)
   fireEvent.click(screen.getByRole('button', { name: 'Account: Ana' }))
 
-  expect(screen.getByRole('link', { name: /Signed in/ })).toHaveAttribute('href', '/account')
+  expect(screen.getByRole('link', { name: /Signed in/ })).toHaveAttribute('href', '/me/about')
 })
 
 it('keeps the menu open and shows progress while signing out', () => {

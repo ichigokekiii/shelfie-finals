@@ -1,16 +1,17 @@
 import useAuth from '../auth/useAuth'
 import AppLayout from '../components/AppLayout'
+import Spinner from '../components/Spinner'
+import FeedPage from './FeedPage'
+import LandingPage from './LandingPage'
 
+// "/" shows guests the landing page and members the feed.
 export default function HomePage() {
   const { user, isLoading } = useAuth()
 
-  return (
-    <AppLayout>
-      <h1 className="text-3xl font-semibold tracking-tight">Welcome to Shelfie</h1>
-      <p className="mt-3 text-stone-700">Listings will show here.</p>
-      {!user && !isLoading && (
-        <p className="mt-1 text-stone-700">Create an account to save, message and sell.</p>
-      )}
-    </AppLayout>
-  )
+  // Wait for the session check, so a member never sees the landing page flash by.
+  if (isLoading) {
+    return <AppLayout><Spinner /></AppLayout>
+  }
+
+  return user ? <FeedPage /> : <LandingPage />
 }

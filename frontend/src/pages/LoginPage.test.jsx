@@ -5,6 +5,9 @@ import App from '../App'
 import useAuth from '../auth/useAuth'
 
 vi.mock('../auth/useAuth', () => ({ default: vi.fn() }))
+// A fake page, so these tests do not depend on how the real screen looks.
+vi.mock('./HomePage', () => ({ default: () => <h1>Home page</h1> }))
+vi.mock('./MyProfilePage', () => ({ default: () => <h1>Profile page</h1> }))
 
 const login = vi.fn()
 const user = { id: 1, name: 'Ana', email: 'ana@example.com', role: 'member', location: null }
@@ -87,13 +90,13 @@ it('returns the user to the protected destination after login', async () => {
     useAuth.mockReturnValue({ user, isLoading: false, login })
     return user
   })
-  renderLogin({ from: { pathname: '/account', search: '?tab=profile', hash: '#details' } })
+  renderLogin({ from: { pathname: '/me/about', search: '?tab=profile', hash: '#details' } })
   fillLoginFields()
 
   fireEvent.click(screen.getByRole('button', { name: 'Log in' }))
 
-  expect(await screen.findByRole('heading', { name: 'Your account' })).toBeInTheDocument()
-  expect(screen.getByLabelText('Current location')).toHaveTextContent('/account?tab=profile#details')
+  expect(await screen.findByRole('heading', { name: 'Profile page' })).toBeInTheDocument()
+  expect(screen.getByLabelText('Current location')).toHaveTextContent('/me/about?tab=profile#details')
 })
 
 it('goes home after login without a protected destination', async () => {
@@ -102,14 +105,14 @@ it('goes home after login without a protected destination', async () => {
 
   fireEvent.click(screen.getByRole('button', { name: 'Log in' }))
 
-  expect(await screen.findByRole('heading', { name: 'Welcome to Shelfie' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'Home page' })).toBeInTheDocument()
 })
 
 it('sends a signed-in visitor home even with a destination in login history', async () => {
   useAuth.mockReturnValue({ user, isLoading: false, login })
-  renderLogin({ from: { pathname: '/account' } })
+  renderLogin({ from: { pathname: '/me/about' } })
 
-  expect(await screen.findByRole('heading', { name: 'Welcome to Shelfie' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'Home page' })).toBeInTheDocument()
 })
 
 it('keeps the login form hidden during session restoration', () => {
