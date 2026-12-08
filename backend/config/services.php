@@ -35,4 +35,10 @@ return [
         ],
     ],
 
+    'qwen' => [
+        'key' => env('QWEN_API_KEY'),
+        'base_url' => env('QWEN_BASE_URL'),
+        'model' => env('QWEN_MODEL'),
+    ],
+
 ];
