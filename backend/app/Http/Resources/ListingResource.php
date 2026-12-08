@@ -7,7 +7,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Storage;
 
-// For a list of listings, load the relationships first to avoid one query per row:
+// List queries must eager load category, images, seller and the viewer's saves,
+// or each row runs its own queries:
 // with(['category', 'images', 'seller', 'saves' => fn ($query) => $query->where('user_id', $viewerId)])
 class ListingResource extends JsonResource
 {

@@ -54,8 +54,19 @@ it('lists a listing with its seller, category, price and visibility', function (
 
     $this->actingAs(User::factory()->admin()->create())->get('/admin/listings')
         ->assertSeeTextInOrder(['Olympus Trip camera', 'Ana Seller', 'Gadgets', '₱1,850.00', 'Available', 'Hidden'])
-        ->assertSeeText(['Add listing', 'Edit', 'Hide', 'Delete']);
+        ->assertSeeText(['Add listing', 'Edit', 'Delete']);
 });
+
+it('offers a disabled Hide or Unhide button to match the listing', function (bool $isHidden, string $label) {
+    Listing::factory()->create(['is_hidden' => $isHidden]);
+
+    $html = $this->actingAs(User::factory()->admin()->create())->get('/admin/listings')->getContent();
+
+    expect($html)->toMatch('/<button[^>]*\sdisabled\s[^>]*>\s*'.$label.'\s*<\/button>/');
+})->with([
+    'shown listing' => [false, 'Hide'],
+    'hidden listing' => [true, 'Unhide'],
+]);
 
 it('lists users without their password hashes', function () {
     $member = User::factory()->create(['name' => 'Ben Member', 'email' => 'ben@example.com']);

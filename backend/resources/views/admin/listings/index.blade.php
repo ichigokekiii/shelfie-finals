@@ -21,7 +21,7 @@
                     <td>
                         <div class="flex gap-2">
                             <x-admin-button>Edit</x-admin-button>
-                            <x-admin-button>Hide</x-admin-button>
+                            <x-admin-button>{{ $listing->is_hidden ? 'Unhide' : 'Hide' }}</x-admin-button>
                             <x-admin-button>Delete</x-admin-button>
                         </div>
                     </td>

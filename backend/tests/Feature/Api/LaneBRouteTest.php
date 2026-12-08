@@ -3,25 +3,23 @@
 use App\Models\Conversation;
 use App\Models\Listing;
 use App\Models\PurchaseRequest;
-use App\Models\Upload;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
-// Every planned route answers 501 until its lane writes the logic.
-// A lane removes its row from these lists when it builds the route.
+// Lane B routes answer 501 until they are built. Delete your row once the route is built.
+// When a list is empty, delete the list and its tests too.
 
 beforeEach(function () {
     $this->withHeader('Origin', 'http://localhost:5173');
 });
 
 // Route model binding answers 404 for a missing row, so each URL needs a real one.
-function skeletonUrl(string $url): string
+function laneBUrl(string $url): string
 {
     $models = [
         '{listing}' => Listing::class,
-        '{upload}' => Upload::class,
         '{user}' => User::class,
         '{conversation}' => Conversation::class,
         '{purchaseRequest}' => PurchaseRequest::class,
@@ -36,27 +34,13 @@ function skeletonUrl(string $url): string
     return $url;
 }
 
-dataset('public routes', [
-    // Lane A
-    ['GET', '/api/listings/{listing}'],
-    // Lane B
+dataset('lane B public routes', [
     ['GET', '/api/categories'],
     ['GET', '/api/listings'],
     ['GET', '/api/users/{user}'],
 ]);
 
-dataset('member routes', [
-    // Lane A
-    ['POST', '/api/listings'],
-    ['PATCH', '/api/listings/{listing}'],
-    ['DELETE', '/api/listings/{listing}'],
-    ['GET', '/api/me/listings'],
-    ['POST', '/api/uploads'],
-    ['GET', '/api/uploads/{upload}'],
-    ['GET', '/api/uploads/{upload}/image'],
-    ['POST', '/api/uploads/{upload}/detect'],
-    ['POST', '/api/uploads/{upload}/publish'],
-    // Lane B
+dataset('lane B member routes', [
     ['PATCH', '/api/me/profile'],
     ['POST', '/api/listings/{listing}/save'],
     ['DELETE', '/api/listings/{listing}/save'],
@@ -71,18 +55,30 @@ dataset('member routes', [
 ]);
 
 it('answers 501 on a public route', function (string $method, string $url) {
-    $this->json($method, skeletonUrl($url))->assertStatus(501);
-})->with('public routes');
+    $this->json($method, laneBUrl($url))->assertStatus(501);
+})->with('lane B public routes');
 
 it('answers 401 to a guest on a member route', function (string $method, string $url) {
-    $this->json($method, skeletonUrl($url))->assertUnauthorized();
-})->with('member routes');
+    $this->json($method, laneBUrl($url))->assertUnauthorized();
+})->with('lane B member routes');
 
 it('answers 501 to a member on a member route', function (string $method, string $url) {
-    $url = skeletonUrl($url);
+    $url = laneBUrl($url);
 
     $this->actingAs(User::factory()->create(), 'web')->json($method, $url)->assertStatus(501);
-})->with('member routes');
+})->with('lane B member routes');
+
+// These stay after the route is built.
+it('answers 404 to an ID that is not a number', function (string $url) {
+    $this->getJson($url)->assertNotFound();
+})->with([
+    '/api/users/abc',
+    '/api/conversations/abc',
+]);
+
+it('answers 404 to a purchase request ID that is not a number', function () {
+    $this->patchJson('/api/purchase-requests/abc')->assertNotFound();
+});
 
 it('accepts the profile update as a POST with a spoofed PATCH method', function () {
     $this->actingAs(User::factory()->create(), 'web')

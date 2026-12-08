@@ -28,6 +28,8 @@ Route::middleware('auth:sanctum')->group(function () {
 Route::get('/health', HealthController::class);
 
 // Lane A: listings and photos
+// Route binding skips soft-deleted rows. If the owner should still see a deleted listing,
+// lane A needs ->withTrashed() on this route plus an owner check.
 Route::get('/listings/{listing}', [ListingController::class, 'show']);
 
 Route::middleware('auth:sanctum')->group(function () {
