@@ -17,12 +17,17 @@
                     <span class="rounded-full border border-brand px-2 py-0.5 text-xs font-semibold text-brand">Admin</span>
                 </p>
 
-                {{-- A "named slot": a page fills it with <x-slot:nav> to add its links here. --}}
-                @isset($nav)
+                {{-- @can asks the "admin" Gate, so members on the 403 page see no admin links. --}}
+                @can('admin')
                     <nav aria-label="Main" class="order-last flex w-full flex-wrap items-center gap-2 md:order-none md:w-auto">
-                        {{ $nav }}
+                        @foreach (['admin.dashboard' => 'Dashboard', 'admin.categories.index' => 'Categories', 'admin.listings.index' => 'Listings', 'admin.users.index' => 'Users', 'admin.api-docs' => 'API docs'] as $name => $label)
+                            <a href="{{ route($name) }}" @if (request()->routeIs($name)) aria-current="page" @endif
+                                class="flex h-11 items-center rounded-full px-4 font-semibold hover:bg-stone-200/70 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand aria-[current=page]:text-brand aria-[current=page]:underline aria-[current=page]:underline-offset-8">
+                                {{ $label }}
+                            </a>
+                        @endforeach
                     </nav>
-                @endisset
+                @endcan
 
                 @auth
                     <form method="POST" action="{{ route('admin.logout') }}" class="ml-auto">
