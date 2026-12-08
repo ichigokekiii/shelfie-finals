@@ -2,9 +2,10 @@ import { useState } from 'react'
 import { sampleUpload } from '../sampleData'
 import Header from './Header'
 import ItemOutline from './ItemOutline'
+import pageWidth from './pageWidth'
 
 const secondaryButton =
-  'min-h-11 text-left underline underline-offset-8 hover:text-brand focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-brand'
+  'min-h-11 min-w-11 underline underline-offset-8 hover:text-brand focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-brand'
 
 function SelectItems() {
   const { candidates, image_url: imageUrl } = sampleUpload
@@ -30,16 +31,17 @@ function SelectItems() {
     >
       <Header />
 
-      <div className="mx-auto max-w-7xl px-4 pt-5 sm:px-6 lg:px-10">
-        <h2 className="font-serif text-3xl leading-none tracking-tight text-balance sm:text-4xl">
-          New listing
-        </h2>
-        <p className="mt-2 text-stone-600 sm:text-lg">Step 1 of 2: Select items</p>
+      <div className={`${pageWidth} pt-5`}>
+        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+          <h2 className="font-serif text-3xl leading-none tracking-tight sm:text-4xl">New listing</h2>
+          <p className="text-stone-600">Step 1 of 2: Select items</p>
+        </div>
 
-        <div className="mt-5 md:grid md:grid-cols-[minmax(0,1fr)_18rem] md:items-start md:gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-12">
-          {/* The max width is the allowed height times 4/3, the shape of the photo. This wrapper
-              is then always exactly as big as the photo, so the percentage outlines stay on it. */}
-          <div className="relative -mx-4 sm:mx-0 md:w-full md:max-w-[max(20rem,calc((100svh-17rem)*4/3))]">
+        <div className="mt-4 md:flex md:items-start md:gap-6 lg:gap-8">
+          {/* The starting width is the allowed height times 4/3, the shape of the photo. It shrinks
+              if the checklist needs room. This wrapper is always exactly as big as the photo,
+              so the percentage outlines stay on it. */}
+          <div className="relative md:min-w-0 md:shrink md:basis-[max(20rem,calc((100svh-11rem)*4/3))]">
             <img
               src={imageUrl}
               alt="Your uploaded photo of a shelf with items to sell"
@@ -61,7 +63,7 @@ function SelectItems() {
 
           {/* "contents" removes this box on phones, so the bottom bar can stick while the photo
               is on screen. From tablet width up it is the sticky right column. */}
-          <div className="contents md:sticky md:top-4 md:block">
+          <div className="contents md:sticky md:top-4 md:block md:min-w-72 md:flex-1 lg:min-w-88">
             <fieldset className="mt-6 min-w-0 md:mt-0">
               <legend className="text-stone-600">Tick the items you want to sell.</legend>
               <div className="flex justify-end gap-6">

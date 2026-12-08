@@ -18,9 +18,9 @@ function ListingCard({ listing, isSaved, onToggleSave }) {
           loading="lazy"
           className="block min-h-40 w-full bg-stone-200 text-sm"
         />
-        <div className="mt-2 min-w-0 wrap-anywhere">
-          <h3 className="line-clamp-2 font-serif text-lg leading-snug text-balance">{listing.title}</h3>
-          <p className="mt-1 font-semibold tabular-nums">{formatPeso(listing.price_centavos)}</p>
+        <div className="mt-2 flex min-w-0 flex-col gap-1 wrap-anywhere">
+          <h3 className="line-clamp-2 font-serif text-lg leading-snug">{listing.title}</h3>
+          <p className="font-semibold tabular-nums">{formatPeso(listing.price_centavos)}</p>
           <p className="text-sm text-stone-600">
             {listing.status === 'sold' && <span className="font-bold text-stone-900">Sold. </span>}
             {sellerLine}

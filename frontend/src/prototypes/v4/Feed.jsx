@@ -3,6 +3,7 @@ import { sampleCategories, sampleListings } from '../sampleData'
 import FilterPanel from './FilterPanel'
 import Header from './Header'
 import ListingCard from './ListingCard'
+import pageWidth from './pageWidth'
 
 const categoryTabs = [{ id: 0, name: 'All', slug: 'all' }, ...sampleCategories]
 
@@ -66,58 +67,60 @@ function Feed() {
       className="pb-16 selection:bg-brand selection:text-white"
     >
       <Header>
-        <label className="block w-full md:max-w-xl">
+        <label className="block">
           <span className="sr-only">Search listings</span>
           <input
             type="search"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Search listings"
-            className="min-h-11 w-full border-b border-stone-400 bg-transparent py-2 font-serif text-xl caret-brand placeholder:text-stone-600 focus-visible:border-brand focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            className="min-h-11 w-full max-w-xl rounded-full border border-stone-300 bg-white px-5 caret-brand placeholder:text-stone-600 focus-visible:outline-2 focus-visible:outline-brand"
           />
         </label>
       </Header>
 
       <h2 className="sr-only">Home feed</h2>
 
-      <div className="flex items-center gap-4 border-b border-stone-300 px-4 sm:px-6">
-        {/* min-w-0 lets this row shrink, so it scrolls inside itself instead of widening the page. */}
-        <div className="relative min-w-0 flex-1">
-          <div
-            role="group"
-            aria-label="Category"
-            className="flex gap-6 overflow-x-auto pt-1 pr-10 pl-1 sm:gap-9"
-          >
-            {categoryTabs.map((category) => (
-              <button
-                key={category.id}
-                type="button"
-                aria-pressed={category.slug === categorySlug}
-                onClick={() => setCategorySlug(category.slug)}
-                className="min-h-12 min-w-11 shrink-0 border-b-4 border-transparent font-serif text-lg text-stone-600 hover:text-stone-900 focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-brand aria-pressed:border-brand aria-pressed:text-stone-900 sm:text-xl"
-              >
-                {category.name}
-              </button>
-            ))}
+      <div className="border-b border-stone-300">
+        <div className={`${pageWidth} flex items-center gap-4`}>
+          {/* min-w-0 lets this row shrink, so it scrolls inside itself instead of widening the page. */}
+          <div className="relative min-w-0 flex-1">
+            <div
+              role="group"
+              aria-label="Category"
+              className="-mx-1 flex gap-4 overflow-x-auto pt-2 pr-10 sm:gap-7"
+            >
+              {categoryTabs.map((category) => (
+                <button
+                  key={category.id}
+                  type="button"
+                  aria-pressed={category.slug === categorySlug}
+                  onClick={() => setCategorySlug(category.slug)}
+                  className="min-h-12 min-w-11 shrink-0 border-b-4 border-transparent px-1 text-left font-serif text-lg text-stone-600 hover:text-stone-900 focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-brand aria-pressed:border-brand aria-pressed:text-stone-900 sm:text-xl"
+                >
+                  {category.name}
+                </button>
+              ))}
+            </div>
+            {/* The fade hints that more categories are off to the right. */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-linear-to-l from-paper to-transparent lg:hidden"
+            />
           </div>
-          {/* The fade hints that more categories are off to the right. */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-linear-to-l from-paper to-transparent lg:hidden"
-          />
+          <button
+            type="button"
+            aria-expanded={isPanelOpen}
+            aria-controls="v4-filters"
+            onClick={() => setIsPanelOpen(!isPanelOpen)}
+            className="mt-2 mb-1 min-h-11 shrink-0 rounded-full border border-stone-900 px-4 font-semibold tabular-nums hover:border-brand hover:text-brand focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand aria-expanded:bg-stone-900 aria-expanded:text-white sm:px-5"
+          >
+            Filters{activeFilterCount > 0 && ` (${activeFilterCount})`}
+          </button>
         </div>
-        <button
-          type="button"
-          aria-expanded={isPanelOpen}
-          aria-controls="v4-filters"
-          onClick={() => setIsPanelOpen(!isPanelOpen)}
-          className="my-1 min-h-11 shrink-0 rounded-full border border-stone-900 px-4 font-semibold tabular-nums hover:border-brand hover:text-brand focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand aria-expanded:bg-stone-900 aria-expanded:text-white sm:px-5"
-        >
-          Filters{activeFilterCount > 0 && ` (${activeFilterCount})`}
-        </button>
       </div>
 
-      <div className="px-4 sm:px-6">
+      <div className={pageWidth}>
         {isPanelOpen && (
           <FilterPanel id="v4-filters" filters={filters} onChange={setFilters} onClear={clearFilters} />
         )}
@@ -142,9 +145,9 @@ function Feed() {
           </div>
         ) : (
           // CSS columns give the masonry look: cards stack down each column.
-          <ul className="mt-3 columns-2 gap-3 sm:gap-4 md:columns-3 lg:columns-4 xl:columns-6">
+          <ul className="mt-4 columns-2 gap-4 sm:mt-6 sm:gap-6 md:columns-3 lg:columns-4 xl:columns-6">
             {listings.map((listing) => (
-              <li key={listing.id} className="mb-4 break-inside-avoid p-1">
+              <li key={listing.id} className="mb-4 break-inside-avoid sm:mb-6">
                 <ListingCard
                   listing={listing}
                   isSaved={savedIds.includes(listing.id)}
