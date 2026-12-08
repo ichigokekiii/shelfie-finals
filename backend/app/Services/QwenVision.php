@@ -34,12 +34,17 @@ class QwenVision
         try {
             return self::parseItems($reply);
         } catch (RuntimeException $problem) {
-            // Keep the reply: each call costs money and we need to see what came back.
-            $file = 'spike/failed-reply-'.now()->format('Ymd-His').'.txt';
-            Storage::disk('local')->put($file, $reply);
-
-            throw new RuntimeException($problem->getMessage()." The reply is saved in $file.");
+            throw $this->keepReply($reply, $problem->getMessage());
         }
+    }
+
+    // Each call costs money, so keep an unreadable reply to see what came back.
+    private function keepReply(string $reply, string $problem): RuntimeException
+    {
+        $file = 'spike/failed-reply-'.now()->format('Ymd-His').'.txt';
+        Storage::disk('local')->put($file, $reply);
+
+        return new RuntimeException("$problem The reply is saved in $file.");
     }
 
     /**
@@ -136,6 +141,12 @@ class QwenVision
             throw new RuntimeException("Qwen answered with HTTP status {$response->status()}.");
         }
 
-        return (string) $response->json('choices.0.message.content');
+        $content = $response->json('choices.0.message.content');
+
+        if (! is_string($content)) {
+            throw $this->keepReply($response->body(), 'Qwen did not send a text answer.');
+        }
+
+        return $content;
     }
 }

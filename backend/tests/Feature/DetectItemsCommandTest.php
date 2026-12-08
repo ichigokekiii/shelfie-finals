@@ -74,6 +74,21 @@ it('keeps a reply it cannot read, so a paid call is not wasted', function () {
     expect(Artisan::output())->toContain($files[0]);
 });
 
+it('keeps the whole response when it holds no text answer', function (mixed $body) {
+    Http::fake(['*' => Http::response($body)]);
+
+    expect(Artisan::call('shelfie:detect', ['path' => $this->photo]))->toBe(1);
+
+    $files = Storage::disk('local')->files('spike');
+    expect($files)->toHaveCount(1);
+    expect(Storage::disk('local')->get($files[0]))->toContain('lamp');
+    expect(Artisan::output())->toContain($files[0]);
+})->with([
+    'content is a list' => [['choices' => [['message' => ['content' => [['text' => 'lamp']]]]]]],
+    'not the expected shape' => [['output' => 'lamp']],
+    'a web page' => ['<html>lamp</html>'],
+]);
+
 it('asks for the settings before sending anything', function () {
     config(['services.qwen.key' => null]);
     Http::fake();

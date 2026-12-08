@@ -98,6 +98,8 @@ return [
             'search_path' => 'public',
             // Supabase is reached over the internet, so the connection must be encrypted.
             'sslmode' => env('DB_SSLMODE', 'require'),
+            // Give up connecting after 5 seconds instead of 30.
+            'options' => [PDO::ATTR_TIMEOUT => 5],
         ],
 
         'sqlsrv' => [

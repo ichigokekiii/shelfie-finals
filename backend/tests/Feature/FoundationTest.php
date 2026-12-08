@@ -27,6 +27,11 @@ it('requires SSL for the Postgres connection', function () {
     expect(config('database.connections.pgsql.sslmode'))->toBe('require');
 });
 
+it('gives up on a silent database before the page gives up', function () {
+    // The page waits 10 seconds, so the database connection must fail sooner.
+    expect(config('database.connections.pgsql.options')[PDO::ATTR_TIMEOUT])->toBe(5);
+});
+
 it('points each Supabase disk at its own bucket', function (string $disk, string $bucket) {
     expect(config("filesystems.disks.$disk.driver"))->toBe('s3');
     expect(config("filesystems.disks.$disk.bucket"))->toBe($bucket);
