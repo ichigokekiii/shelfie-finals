@@ -21,3 +21,6 @@ GEMINI.md
 # Handoff documents, specs, plans and prompts, and the script that checks them
 /handoff/
 /scripts/check-handoff.sh
+
+# macOS folder settings
+.DS_Store
