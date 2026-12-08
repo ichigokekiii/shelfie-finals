@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { sampleCategories, sampleListings } from '../sampleData'
+import controlStyle from './controlStyle'
 import FilterPanel from './FilterPanel'
 import Header from './Header'
+import Icon from './Icon'
 import ListingCard from './ListingCard'
 import pageWidth from './pageWidth'
 
@@ -113,9 +115,16 @@ function Feed() {
             aria-expanded={isPanelOpen}
             aria-controls="v4-filters"
             onClick={() => setIsPanelOpen(!isPanelOpen)}
-            className="mt-2 mb-1 min-h-11 shrink-0 rounded-full border border-stone-300 px-4 font-serif text-lg tabular-nums hover:border-brand hover:text-brand focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand aria-expanded:bg-stone-900 aria-expanded:text-white sm:px-5 sm:text-xl"
+            className={`${controlStyle} mt-2 mb-1 flex items-center gap-2 border border-stone-300 px-4 font-serif text-lg sm:text-xl`}
           >
-            Filters{activeFilterCount > 0 && ` (${activeFilterCount})`}
+            <Icon name="sliders" className="size-5" />
+            Filters
+            {activeFilterCount > 0 && (
+              <span className="flex size-5 items-center justify-center rounded-full bg-brand font-sans text-xs font-semibold text-white">
+                {activeFilterCount}
+                <span className="sr-only"> active</span>
+              </span>
+            )}
           </button>
         </div>
       </div>

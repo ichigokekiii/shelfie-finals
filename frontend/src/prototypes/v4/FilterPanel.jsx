@@ -25,7 +25,7 @@ function FilterPanel({ id, filters, onChange, onClear }) {
   }
 
   return (
-    <div id={id} className="border-b border-stone-200 py-4">
+    <div id={id} className="mt-4 rounded-xl border border-stone-200 p-4">
       <div className="grid grid-cols-2 items-end gap-x-6 gap-y-4 md:grid-cols-[1fr_1fr_1fr_1fr_auto]">
         <label className="col-span-2 text-sm text-stone-600 md:col-span-1">
           Condition
