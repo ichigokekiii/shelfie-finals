@@ -67,14 +67,14 @@ function Feed() {
       className="pb-16 selection:bg-brand selection:text-white"
     >
       <Header>
-        <label className="block">
+        <label className="block w-full md:ml-auto md:max-w-80">
           <span className="sr-only">Search listings</span>
           <input
             type="search"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Search listings"
-            className="min-h-11 w-full max-w-xl rounded-full border border-stone-300 bg-white px-5 caret-brand placeholder:text-stone-600 focus-visible:outline-2 focus-visible:outline-brand"
+            className="min-h-11 w-full border-b border-stone-400 bg-transparent py-2 font-serif text-xl caret-brand placeholder:text-stone-600 focus-visible:border-brand focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand"
           />
         </label>
       </Header>
