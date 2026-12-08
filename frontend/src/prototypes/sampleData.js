@@ -1,4 +1,5 @@
 // Made-up data for the PH3 prototypes. The shapes follow handoff/API-CONTRACT.md.
+import shelfPhoto from './shelf.svg'
 
 export const sampleCategories = [
   { id: 1, name: 'Clothes', slug: 'clothes' },
@@ -192,15 +193,15 @@ export const sampleListings = [
 ]
 
 // Box numbers are fractions of the photo from 0 to 1.
-// image_url is a stand-in photo, because there is no server upload yet.
+// image_url is a drawing that stands in for a photo, because there is no server upload yet.
 export const sampleUpload = {
   id: 5,
   status: 'detected',
-  image_url: 'https://picsum.photos/seed/upload/800/600',
+  image_url: shelfPhoto,
   candidates: [
-    { id: 20, label: 'jacket', source: 'qwen', box: { x: 0.05, y: 0.1, width: 0.3, height: 0.55 } },
-    { id: 21, label: 'textbook', source: 'qwen', box: { x: 0.4, y: 0.6, width: 0.25, height: 0.3 } },
-    { id: 22, label: 'kettle', source: 'qwen', box: { x: 0.42, y: 0.2, width: 0.2, height: 0.3 } },
-    { id: 23, label: 'plant', source: 'qwen', box: { x: 0.7, y: 0.15, width: 0.25, height: 0.65 } },
+    { id: 20, label: 'jacket', source: 'qwen', box: { x: 0.05, y: 0.25, width: 0.312, height: 0.5 } },
+    { id: 21, label: 'textbook', source: 'qwen', box: { x: 0.4, y: 0.45, width: 0.15, height: 0.3 } },
+    { id: 22, label: 'kettle', source: 'qwen', box: { x: 0.581, y: 0.462, width: 0.2, height: 0.288 } },
+    { id: 23, label: 'plant', source: 'qwen', box: { x: 0.819, y: 0.333, width: 0.148, height: 0.417 } },
   ],
 }
