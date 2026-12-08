@@ -28,12 +28,13 @@ php artisan key:generate
 Fill in `backend/.env`. Ask the project owner for the values privately and never commit them.
 
 - `DB_URL`: the Supabase **Session pooler** connection string, with `?sslmode=require` at the end.
+- `SHELFIE_STORAGE`: set it to `supabase` to keep photos in Supabase Storage.
 - `SUPABASE_*`: the Storage S3 connection settings and the public address of `listing-photos`.
 - `QWEN_API_KEY`: only needed for photo detection.
 
 The Supabase project needs a private bucket named `uploads` and a public bucket named `listing-photos`.
 
-No Supabase values yet? Set `DB_CONNECTION=sqlite` in `.env`, leave `DB_URL` empty, and run `touch database/database.sqlite`.
+No Supabase values yet? Set `DB_CONNECTION=sqlite` in `.env`, leave `DB_URL` empty, keep `SHELFIE_STORAGE=local`, and run `touch database/database.sqlite`. Photos then stay in `backend/storage/`.
 
 Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `backend/.env` before seeding the admin account.
 
@@ -41,7 +42,9 @@ Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `backend/.env` before seeding the admi
 npm ci
 npm run build
 php artisan migrate
+php artisan db:seed --class=CategorySeeder
 php artisan db:seed --class=AdminSeeder
+php artisan storage:link
 php artisan serve
 ```
 

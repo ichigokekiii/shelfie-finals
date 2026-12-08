@@ -33,10 +33,15 @@ it('gives up on a silent database before the page gives up', function () {
 });
 
 it('points each Supabase disk at its own bucket', function (string $disk, string $bucket) {
-    expect(config("filesystems.disks.$disk.driver"))->toBe('s3');
-    expect(config("filesystems.disks.$disk.bucket"))->toBe($bucket);
-    expect(config("filesystems.disks.$disk.use_path_style_endpoint"))->toBeTrue();
-    expect(config("filesystems.disks.$disk.throw"))->toBeTrue();
+    // Tests run with local storage, so read the config again as a Supabase setup would.
+    $_SERVER['SHELFIE_STORAGE'] = 'supabase';
+    $config = (require config_path('filesystems.php'))['disks'][$disk];
+    $_SERVER['SHELFIE_STORAGE'] = 'local';
+
+    expect($config['driver'])->toBe('s3');
+    expect($config['bucket'])->toBe($bucket);
+    expect($config['use_path_style_endpoint'])->toBeTrue();
+    expect($config['throw'])->toBeTrue();
 })->with([
     'private room photos' => ['uploads', 'uploads'],
     'public item photos' => ['supabase', 'listing-photos'],

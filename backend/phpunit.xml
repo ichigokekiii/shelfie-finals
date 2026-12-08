@@ -27,6 +27,8 @@
         <server name="DB_CONNECTION" value="sqlite"/>
         <server name="DB_DATABASE" value=":memory:"/>
         <server name="DB_URL" value=""/>
+        <!-- Tests keep photos in local folders, so they never reach Supabase Storage. -->
+        <server name="SHELFIE_STORAGE" value="local"/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SANCTUM_STATEFUL_DOMAINS" value="localhost:5173"/>
