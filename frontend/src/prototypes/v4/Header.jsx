@@ -13,7 +13,7 @@ function Header({ children, hasRule }) {
         {/* On phones the search box moves to its own line below the buttons. */}
         {children && <div className="order-last w-full md:order-none md:w-auto md:flex-1">{children}</div>}
 
-        {/* The negative margin lines the "Account" text up with the page's right edge. */}
+        {/* The negative margin lines the account button up with the page's right edge. */}
         <nav aria-label="Main" className="-mr-3 ml-auto flex items-center gap-2">
           <button type="button" className={navButton}>
             Messages
