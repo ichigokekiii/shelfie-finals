@@ -10,4 +10,67 @@ Group 3's ITELEC3C Laravel final project. Shelfie helps sellers turn one photo i
 | `frontend/` | React with Vite, in JavaScript, styled with Tailwind |
 | `scripts/` | Check scripts for the code |
 
-Supabase holds the Postgres database and the photos. Laravel handles registration, login and roles. A hosted Qwen vision model suggests items in a photo. Setup steps are added in phase PH1 after they are tested from a fresh clone.
+Supabase holds the Postgres database and the photos. Laravel handles registration, login and roles. A hosted Qwen vision model suggests items in a photo.
+
+## Setup
+
+You need PHP 8.4 or newer (with `pdo_pgsql`, `pdo_sqlite` and `gd`), Composer, and Node 22.22.2 or newer.
+
+### Backend
+
+```bash
+cd backend
+composer install
+cp .env.example .env
+php artisan key:generate
+```
+
+Fill in `backend/.env`. Ask the project owner for the values privately and never commit them.
+
+- `DB_URL`: the Supabase **Session pooler** connection string, with `?sslmode=require` at the end.
+- `SUPABASE_*`: the Storage S3 connection settings and the public address of `listing-photos`.
+- `QWEN_API_KEY`: only needed for photo detection.
+
+The Supabase project needs a private bucket named `uploads` and a public bucket named `listing-photos`.
+
+No Supabase values yet? Set `DB_CONNECTION=sqlite` in `.env`, leave `DB_URL` empty, and run `touch database/database.sqlite`.
+
+```bash
+php artisan migrate
+php artisan serve
+```
+
+### Frontend
+
+In a second terminal:
+
+```bash
+cd frontend
+npm ci
+npm run dev
+```
+
+Open http://localhost:5173. The page should say **Database connected**.
+
+## Checks
+
+From the project root, this runs the backend tests, the frontend tests and the build:
+
+```bash
+bash scripts/check.sh
+```
+
+## Photo detection test
+
+Needs a Qwen key. Each run is a paid call. Use a JPEG or PNG under 10 MB that is saved upright. Photos in `backend/storage/app/private/` stay out of Git.
+
+```bash
+cd backend
+php artisan shelfie:detect storage/app/private/spike/photo-1.jpg | tee storage/app/private/spike/photo-1.json
+```
+
+To see the boxes on the photo (add `--thousand` if the numbers are on a 0 to 1000 scale):
+
+```bash
+php ../scripts/draw-boxes.php storage/app/private/spike/photo-1.jpg storage/app/private/spike/photo-1.json storage/app/private/spike/photo-1-boxes.jpg
+```
