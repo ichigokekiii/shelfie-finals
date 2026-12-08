@@ -57,7 +57,8 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:5173. The page should say **Database connected**.
+Open [Shelfie home](http://localhost:5173/) to see the public home page.
+The [health check](http://localhost:5173/health) should say **Database connected**.
 
 ## Checks
 

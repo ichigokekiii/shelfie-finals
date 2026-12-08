@@ -7,4 +7,8 @@ const api = axios.create({
   withXSRFToken: true,
 })
 
+export function getCsrfCookie() {
+  return api.get('/sanctum/csrf-cookie', { baseURL: '/' })
+}
+
 export default api
