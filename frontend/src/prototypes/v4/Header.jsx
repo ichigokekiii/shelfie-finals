@@ -12,15 +12,15 @@ function Header({ children, hasRule }) {
 
   return (
     <header className={hasRule ? 'border-b border-stone-200' : ''}>
-      <div className={`${pageWidth} flex flex-wrap items-center gap-x-6 gap-y-2 py-3`}>
+      {/* "relative" lets the profile menu position itself against this whole row. */}
+      <div className={`${pageWidth} relative flex flex-wrap items-center gap-x-6 gap-y-2 py-3`}>
         <p className="font-serif text-2xl font-bold tracking-tight sm:text-3xl">Shelfie</p>
 
         {/* On phones the search box moves to its own line below the buttons. */}
         {children && <div className="order-last w-full md:order-none md:w-auto md:flex-1">{children}</div>}
 
-        {/* The negative margin lines the chat icon up with the page's right edge. */}
-        <nav aria-label="Main" className="-mr-2.5 ml-auto flex items-center gap-2">
-          <ProfileMenu />
+        {/* The negative margin lines the account arrow up with the page's right edge. */}
+        <nav aria-label="Main" className="-mr-3 ml-auto flex items-center gap-2">
           <button
             type="button"
             aria-label="Messages"
@@ -33,6 +33,7 @@ function Header({ children, hasRule }) {
               You have unread messages
             </span>
           </button>
+          <ProfileMenu />
         </nav>
       </div>
     </header>

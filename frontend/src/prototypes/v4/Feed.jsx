@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { sampleCategories, sampleListings } from '../sampleData'
-import controlStyle from './controlStyle'
 import FilterPanel from './FilterPanel'
 import Header from './Header'
 import Icon from './Icon'
@@ -69,28 +68,48 @@ function Feed() {
       className="pb-16 selection:bg-brand selection:text-white"
     >
       <Header>
-        <label className="block w-full md:max-w-xl">
-          <span className="sr-only">Search listings</span>
-          <input
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search listings"
-            className="min-h-11 w-full border-b border-stone-400 bg-transparent py-2 font-serif text-xl caret-brand placeholder:text-stone-600 focus-visible:border-brand focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand"
-          />
-        </label>
+        {/* Search and Filters share one underline, so they read as one tool. */}
+        <div className="flex w-full items-center border-b border-stone-400 focus-within:border-brand md:max-w-xl">
+          <label className="block min-w-0 flex-1">
+            <span className="sr-only">Search listings</span>
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search listings"
+              className="min-h-11 w-full bg-transparent py-2 font-serif text-xl caret-brand placeholder:text-stone-600 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            />
+          </label>
+          {/* On phones only the icon shows, so aria-label gives the button its name. */}
+          <button
+            type="button"
+            aria-label={activeFilterCount > 0 ? `Filters, ${activeFilterCount} active` : 'Filters'}
+            aria-expanded={isPanelOpen}
+            aria-controls="v4-filters"
+            onClick={() => setIsPanelOpen(!isPanelOpen)}
+            className="relative flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-t-lg font-serif text-lg hover:bg-stone-200/70 focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-brand aria-expanded:bg-stone-200/70 md:px-3"
+          >
+            <Icon name="sliders" className="size-5" />
+            <span className="hidden md:inline">Filters</span>
+            {activeFilterCount > 0 && (
+              <span className="absolute top-0.5 right-0.5 flex size-5 items-center justify-center rounded-full bg-brand font-sans text-xs font-semibold text-white md:static">
+                {activeFilterCount}
+              </span>
+            )}
+          </button>
+        </div>
       </Header>
 
       <h2 className="sr-only">Home feed</h2>
 
       <div className="border-b border-stone-200">
-        <div className={`${pageWidth} flex items-center gap-4`}>
-          {/* min-w-0 lets this row shrink, so it scrolls inside itself instead of widening the page. */}
-          <div className="relative min-w-0 flex-1">
+        <div className={pageWidth}>
+          <div className="relative">
+            {/* The row scrolls inside itself on narrow screens, so the page never gets wider. */}
             <div
               role="group"
               aria-label="Category"
-              className="-mx-1 flex gap-4 overflow-x-auto pt-2 pr-10 sm:gap-7"
+              className="-mx-1 flex gap-4 overflow-x-auto pt-2 pr-10 sm:gap-7 md:pr-0"
             >
               {categoryTabs.map((category) => (
                 <button
@@ -104,28 +123,12 @@ function Feed() {
                 </button>
               ))}
             </div>
-            {/* The fade hints that more categories are off to the right. */}
+            {/* Below tablet width the tabs overflow, and the fade hints that there are more. */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-linear-to-l from-paper to-transparent lg:hidden"
+              className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-linear-to-l from-paper to-transparent md:hidden"
             />
           </div>
-          <button
-            type="button"
-            aria-expanded={isPanelOpen}
-            aria-controls="v4-filters"
-            onClick={() => setIsPanelOpen(!isPanelOpen)}
-            className={`${controlStyle} mt-2 mb-1 flex items-center gap-2 border border-stone-300 px-4 font-serif text-lg sm:text-xl`}
-          >
-            <Icon name="sliders" className="size-5" />
-            Filters
-            {activeFilterCount > 0 && (
-              <span className="flex size-5 items-center justify-center rounded-full bg-brand font-sans text-xs font-semibold text-white">
-                {activeFilterCount}
-                <span className="sr-only"> active</span>
-              </span>
-            )}
-          </button>
         </div>
       </div>
 

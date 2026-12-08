@@ -54,7 +54,7 @@ function ProfileMenu() {
   }
 
   return (
-    <div ref={wrapperRef} onBlur={handleBlur} className="relative">
+    <div ref={wrapperRef} onBlur={handleBlur}>
       {/* On phones the name is hidden, leaving the avatar and the arrow. */}
       <button
         ref={buttonRef}
@@ -63,7 +63,7 @@ function ProfileMenu() {
         aria-expanded={isOpen}
         aria-controls={menuId}
         onClick={() => setIsOpen(!isOpen)}
-        className={`${controlStyle} flex items-center gap-2 border border-stone-300 pr-3 pl-1.5`}
+        className={`${controlStyle} flex items-center gap-2 pr-3 pl-1.5`}
       >
         <span aria-hidden="true" className="flex size-8 items-center justify-center rounded-full bg-brand font-semibold text-white">
           M
@@ -72,10 +72,11 @@ function ProfileMenu() {
         <Icon name="chevron" className={`size-4 transition-transform motion-reduce:transition-none ${isOpen ? 'rotate-180' : ''}`} />
       </button>
 
+      {/* Placed against the header, so it opens just below it, on the page's right gutter. */}
       <div
         id={menuId}
         hidden={!isOpen}
-        className="absolute top-full right-0 z-20 mt-2 w-60 rounded-xl bg-paper p-2 shadow-[0_8px_30px_rgb(0_0_0/0.16)]"
+        className="absolute top-full right-4 z-20 mt-1 w-60 rounded-xl bg-paper p-2 shadow-[0_8px_30px_rgb(0_0_0/0.16)] sm:right-6 lg:right-8"
       >
         <div className="px-3 pt-1 pb-3">
           <p className="font-serif text-xl">Mia</p>
