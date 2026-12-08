@@ -15,6 +15,7 @@ class UserResource extends JsonResource
             'email' => $this->email,
             'role' => $this->role,
             'location' => $this->location,
+            'avatar_url' => $this->avatarUrl(),
         ];
     }
 }

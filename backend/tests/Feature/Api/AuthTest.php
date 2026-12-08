@@ -200,6 +200,7 @@ it('returns the current user with only the public account fields', function () {
             'email' => 'ana@example.com',
             'role' => 'member',
             'location' => 'Manila',
+            'avatar_url' => null,
         ],
     ]);
 });
