@@ -1,0 +1,12 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+
+/* No dark theme: "dark:" classes (used by Laravel's page links) apply only under a .dark class. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+    --color-brand: #1e6b3c;
+    --color-paper: #fbfaf7;
+}

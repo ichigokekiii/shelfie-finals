@@ -1,0 +1,30 @@
+<?php
+
+use App\Http\Controllers\Admin\ApiDocsController;
+use App\Http\Controllers\Admin\AuthenticatedSessionController;
+use App\Http\Controllers\Admin\CategoryController;
+use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\ListingController;
+use App\Http\Controllers\Admin\UserController;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/', function () {
+    return view('welcome');
+});
+
+Route::prefix('admin')->name('admin.')->group(function () {
+    Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
+    Route::post('/login', [AuthenticatedSessionController::class, 'store'])
+        ->middleware('throttle:login')
+        ->name('login.store');
+
+    Route::middleware(['auth', 'admin'])->group(function () {
+        Route::get('/', DashboardController::class)->name('dashboard');
+        Route::get('/categories', [CategoryController::class, 'index'])->name('categories.index');
+        Route::get('/listings', [ListingController::class, 'index'])->name('listings.index');
+        Route::get('/users', [UserController::class, 'index'])->name('users.index');
+        Route::get('/api-docs', [ApiDocsController::class, 'index'])->name('api-docs');
+    });
+
+    Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->middleware('auth')->name('logout');
+});
