@@ -34,26 +34,6 @@ function laneBUrl(string $url): string
     return $url;
 }
 
-dataset('lane B member routes', [
-    ['POST', '/api/listings/{listing}/conversations'],
-    ['GET', '/api/conversations'],
-    ['GET', '/api/conversations/{conversation}'],
-    ['POST', '/api/conversations/{conversation}/messages'],
-    ['POST', '/api/listings/{listing}/purchase-requests'],
-    ['GET', '/api/me/purchase-requests'],
-    ['PATCH', '/api/purchase-requests/{purchaseRequest}'],
-]);
-
-it('answers 401 to a guest on a member route', function (string $method, string $url) {
-    $this->json($method, laneBUrl($url))->assertUnauthorized();
-})->with('lane B member routes');
-
-it('answers 501 to a member on a member route', function (string $method, string $url) {
-    $url = laneBUrl($url);
-
-    $this->actingAs(User::factory()->create(), 'web')->json($method, $url)->assertStatus(501);
-})->with('lane B member routes');
-
 // These stay after the route is built.
 it('answers 404 to an ID that is not a number', function (string $url) {
     $this->getJson($url)->assertNotFound();

@@ -26,11 +26,16 @@ class ListingFeedController extends Controller
         ]);
 
         if ($request->filled('q')) {
-            $search = '%'.$request->input('q').'%';
+            // % and _ are wildcards in LIKE. A backslash in front makes them match themselves.
+            $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], mb_strtolower($request->input('q')));
+            $search = '%'.$escaped.'%';
 
             // Grouped in one where() so "title OR description" does not undo the other filters.
+            // whereLike() cannot add an ESCAPE clause, so this uses whereRaw. It works on
+            // both PostgreSQL and SQLite.
             $query->where(function ($where) use ($search) {
-                $where->whereLike('title', $search)->orWhereLike('description', $search);
+                $where->whereRaw("lower(title) like ? escape '\\'", [$search])
+                    ->orWhereRaw("lower(description) like ? escape '\\'", [$search]);
             });
         }
 

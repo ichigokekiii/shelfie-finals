@@ -148,6 +148,27 @@ it('lists only my own saves that are still visible', function () {
     $response->assertJsonPath('data.0.is_saved', true)->assertJsonPath('meta.total', 1);
 });
 
+it('returns the second page of my saves', function () {
+    $user = User::factory()->create();
+    Save::factory()->count(25)->for($user)->create();
+
+    $response = $this->actingAs($user, 'web')->getJson('/api/me/saves?page=2')->assertOk();
+
+    $response->assertJsonCount(1, 'data')->assertJsonPath('meta.current_page', 2)->assertJsonPath('meta.total', 25);
+});
+
+it('answers 204 when unsaving a listing that is now hidden or sold', function (array $state) {
+    $save = Save::factory()->create();
+    $save->listing->forceFill($state)->save();
+
+    $this->actingAs($save->user, 'web')->deleteJson("/api/listings/{$save->listing_id}/save")->assertNoContent();
+
+    expect(Save::count())->toBe(0);
+})->with([
+    'sold' => [['status' => 'sold']],
+    'hidden' => [['is_hidden' => true]],
+]);
+
 it('does not show my saves to another member', function () {
     Save::factory()->count(2)->create();
 

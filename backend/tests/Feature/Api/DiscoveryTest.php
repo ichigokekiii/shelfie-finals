@@ -5,6 +5,7 @@ use App\Models\Listing;
 use App\Models\Save;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 
 uses(RefreshDatabase::class);
 
@@ -66,6 +67,37 @@ it('searches the title and description', function () {
 
     expect(feedIds($this->getJson('/api/listings?q=camera')))
         ->toEqualCanonicalizing([$byTitle->id, $byDescription->id]);
+});
+
+it('matches % and _ in the search literally', function () {
+    $percent = Listing::factory()->create(['title' => '100% cotton shirt', 'description' => 'Soft']);
+    $underscore = Listing::factory()->create(['title' => 'snake_case poster', 'description' => 'Print']);
+    Listing::factory()->create(['title' => '100 cotton shirt', 'description' => 'Soft']);
+    Listing::factory()->create(['title' => 'snakeXcase poster', 'description' => 'Print']);
+
+    expect(feedIds($this->getJson('/api/listings?q='.urlencode('100%'))))->toBe([$percent->id]);
+    expect(feedIds($this->getJson('/api/listings?q=snake_case')))->toBe([$underscore->id]);
+    expect(feedIds($this->getJson('/api/listings?q='.urlencode('%'))))->toBe([$percent->id]);
+});
+
+it('rejects a max price below the min price', function () {
+    $this->getJson('/api/listings?min_price=5000&max_price=1000')
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('max_price');
+
+    $this->getJson('/api/listings?min_price=1000&max_price=1000')->assertOk();
+});
+
+it('loads a full page of 24 listings with a bounded number of queries', function () {
+    Listing::factory()->count(24)->create();
+
+    DB::enableQueryLog();
+    $response = $this->getJson('/api/listings')->assertOk()->assertJsonCount(24, 'data');
+    $count = count(DB::getQueryLog());
+    DB::disableQueryLog();
+
+    // count + listings + one query per eager-loaded relationship, never one per listing.
+    expect($count)->toBeLessThanOrEqual(8);
 });
 
 it('filters by category slug', function () {

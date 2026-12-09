@@ -36,7 +36,8 @@ class SaveController extends Controller
     public function store(Request $request, Listing $listing)
     {
         // A sold or hidden listing cannot be found by the public, so it cannot be saved.
-        abort_unless($listing->status === 'available' && ! $listing->is_hidden, 404);
+        // firstOrFail() answers 404 when visible() filters the listing out.
+        Listing::visible()->whereKey($listing->id)->firstOrFail();
 
         // createOrFirst inserts the row, or finds it if it already exists.
         // The unique (user_id, listing_id) index in the database means it can never be duplicated,
