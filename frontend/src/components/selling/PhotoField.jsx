@@ -5,11 +5,14 @@ const allowedTypes = ['image/jpeg', 'image/png']
 const maxBytes = 10 * 1024 * 1024
 
 // Picks one photo and previews it. "currentUrl" is the photo the listing already has.
-function PhotoField({ currentUrl }) {
+// "onChange" gets the chosen file, or null. "error" is a message from the parent, such as
+// the server's.
+function PhotoField({ currentUrl, onChange, error: parentError }) {
   const [pickedUrl, setPickedUrl] = useState('')
-  const [error, setError] = useState('')
+  const [pickError, setPickError] = useState('')
   const [hasFailed, setHasFailed] = useState(false)
   const shownUrl = pickedUrl || currentUrl
+  const error = pickError || parentError
 
   // A preview address holds the file in memory until it is released.
   useEffect(() => {
@@ -22,22 +25,25 @@ function PhotoField({ currentUrl }) {
 
   function handleChange(event) {
     const file = event.target.files[0]
-    setError('')
+    setPickError('')
     setHasFailed(false)
 
     if (!file) {
       setPickedUrl('')
+      onChange?.(null)
       return
     }
 
     if (!allowedTypes.includes(file.type) || file.size > maxBytes) {
       setPickedUrl('')
-      setError('Choose a JPEG or PNG up to 10 MB.')
+      setPickError('Choose a JPEG or PNG up to 10 MB.')
       event.target.value = ''
+      onChange?.(null)
       return
     }
 
     setPickedUrl(URL.createObjectURL(file))
+    onChange?.(file)
   }
 
   return (

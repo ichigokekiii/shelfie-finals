@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import api, { getCsrfCookie } from '../lib/api'
+import api, { getCsrfCookie, setUnauthorizedHandler } from '../lib/api'
 import AuthContext from './AuthContext'
 
 export default function AuthProvider({ children }) {
@@ -33,11 +33,22 @@ export default function AuthProvider({ children }) {
     return () => controller.abort()
   }, [])
 
+  useEffect(() => {
+    // Any other call that gets 401 means the session ended, so show the user as signed out.
+    setUnauthorizedHandler(() => setUser(null))
+    return () => setUnauthorizedHandler(null)
+  }, [])
+
   function finishAuthChange(nextUser) {
     // A late session check must not overwrite a successful login or logout.
     restoration.current?.abort()
     setUser(nextUser)
     setIsLoading(false)
+  }
+
+  // Lets a screen, such as edit profile, replace the user after saving.
+  function updateUser(nextUser) {
+    setUser(nextUser)
   }
 
   async function signIn(path, fields) {
@@ -69,7 +80,7 @@ export default function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, isLoading, login, register, logout }}>
+    <AuthContext.Provider value={{ user, isLoading, login, register, logout, updateUser }}>
       {children}
     </AuthContext.Provider>
   )

@@ -39,6 +39,10 @@ return [
         'key' => env('QWEN_API_KEY'),
         'base_url' => env('QWEN_BASE_URL'),
         'model' => env('QWEN_MODEL'),
+        // pixels or thousand: how the model writes box corners (set from the V10 spike).
+        'box_format' => env('QWEN_BOX_FORMAT', 'pixels'),
+        // qwen or fake. fake returns canned items with no key and no network call.
+        'detector' => env('SHELFIE_DETECTOR', 'qwen'),
     ],
 
 ];

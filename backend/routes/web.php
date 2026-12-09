@@ -20,9 +20,14 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
     Route::middleware(['auth', 'admin'])->group(function () {
         Route::get('/', DashboardController::class)->name('dashboard');
-        Route::get('/categories', [CategoryController::class, 'index'])->name('categories.index');
+        Route::resource('categories', CategoryController::class)->only(['index', 'store', 'edit', 'update', 'destroy']);
         Route::get('/listings', [ListingController::class, 'index'])->name('listings.index');
+        Route::patch('/listings/{listing}/hide', [ListingController::class, 'hide'])->name('listings.hide');
+        Route::patch('/listings/{listing}/unhide', [ListingController::class, 'unhide'])->name('listings.unhide');
+        Route::delete('/listings/{listing}', [ListingController::class, 'destroy'])->name('listings.destroy');
         Route::get('/users', [UserController::class, 'index'])->name('users.index');
+        Route::patch('/users/{user}/block', [UserController::class, 'block'])->name('users.block');
+        Route::patch('/users/{user}/unblock', [UserController::class, 'unblock'])->name('users.unblock');
         Route::get('/api-docs', [ApiDocsController::class, 'index'])->name('api-docs');
     });
 

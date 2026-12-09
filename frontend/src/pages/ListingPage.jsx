@@ -9,14 +9,22 @@ import formatPeso from '../lib/formatPeso'
 import { sampleListings } from '../sample/listings'
 import NotFoundPage from './NotFoundPage'
 
+const statusLabels = { available: 'Available', sold: 'Sold', hidden: 'Hidden' }
 const dateFormat = new Intl.DateTimeFormat('en-PH', { dateStyle: 'long' })
+
+// A missing or broken date would make format() throw, so show nothing instead.
+function formatListedDate(value) {
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? '' : `Listed ${dateFormat.format(date)} · `
+}
 
 export default function ListingPage() {
   // The ":id" part of the address, always as text.
   const { id } = useParams()
   const listing = sampleListings.find((item) => String(item.id) === id)
 
-  if (!listing) return <NotFoundPage />
+  // Hidden listings are not public. Only their owner can still open them.
+  if (!listing || (listing.status === 'hidden' && !listing.is_owner)) return <NotFoundPage />
 
   const { seller } = listing
 
@@ -51,7 +59,9 @@ export default function ListingPage() {
           <div className="mt-6">
             <ListingActions listing={listing} />
           </div>
-          <p className="mt-6 text-sm text-muted">Listed {dateFormat.format(new Date(listing.created_at))}</p>
+          <p className="mt-6 text-sm text-muted">
+            {formatListedDate(listing.created_at)}<span>{statusLabels[listing.status]}</span>
+          </p>
         </div>
       </article>
     </AppLayout>

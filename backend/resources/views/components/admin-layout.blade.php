@@ -41,6 +41,14 @@
         </header>
 
         <main class="mx-auto w-full max-w-384 px-4 py-8 sm:px-6 lg:px-8">
+            {{-- A "flash" message is saved in the session for the next page only, e.g. back()->with('status', '...'). --}}
+            @if (session('status'))
+                <p role="status" class="mb-6 rounded-md border border-brand bg-white px-4 py-3 font-semibold text-brand">{{ session('status') }}</p>
+            @endif
+            @if (session('error'))
+                <p role="alert" class="mb-6 rounded-md border border-red-700 bg-white px-4 py-3 font-semibold text-red-800">{{ session('error') }}</p>
+            @endif
+
             {{ $slot }}
         </main>
     </body>

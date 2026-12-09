@@ -5,6 +5,18 @@
         and writes need the CSRF cookie from /sanctum/csrf-cookie first.
     </p>
 
+    <h2 class="mt-8 font-serif text-xl font-bold">Error cases</h2>
+    <p class="mt-2 max-w-prose text-stone-700">Each route below lists which of these it can return.</p>
+    <x-admin-table label="Error cases" :columns="['Status', 'Meaning', 'Example body']">
+        @foreach ($errorCases as $case)
+            <tr class="align-top">
+                <td class="font-semibold">{{ $case['status'] }}</td>
+                <td>{{ $case['meaning'] }}</td>
+                <td><pre tabindex="0" class="overflow-x-auto text-xs">{{ json_encode($case['body'], JSON_UNESCAPED_SLASHES) }}</pre></td>
+            </tr>
+        @endforeach
+    </x-admin-table>
+
     <div class="mt-6 divide-y divide-stone-200 border-y border-stone-200">
         @foreach ($routes as $route)
             <section class="py-6">

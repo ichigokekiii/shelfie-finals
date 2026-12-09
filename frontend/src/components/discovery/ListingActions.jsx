@@ -1,14 +1,22 @@
 import { useState } from 'react'
-import { Link, useLocation } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
+import { startConversation } from '../../api/conversations'
+import { createPurchaseRequest } from '../../api/purchaseRequests'
 import useAuth from '../../auth/useAuth'
 import Button from '../Button'
-import { primaryLink, textLink } from '../linkStyles'
+import { primaryLink } from '../linkStyles'
+import MessageComposer from '../messages/MessageComposer'
+import SaveButton from './SaveButton'
 
 // What you can do with a listing depends on who you are and whether it is sold.
 function ListingActions({ listing }) {
   const { user, isLoading } = useAuth()
   const location = useLocation()
-  const [isSaved, setIsSaved] = useState(listing.is_saved)
+  const navigate = useNavigate()
+  const [isWriting, setIsWriting] = useState(false)
+  // "idle", "sending", "sent" or "error" for the purchase request.
+  const [requestState, setRequestState] = useState('idle')
+  const [requestError, setRequestError] = useState('')
 
   if (isLoading) return null
 
@@ -34,17 +42,57 @@ function ListingActions({ listing }) {
     )
   }
 
+  async function handleMessage(body) {
+    const conversation = await startConversation(listing.id, body)
+    navigate(`/messages/${conversation.id}`)
+  }
+
+  async function handleAskToBuy() {
+    setRequestState('sending')
+    setRequestError('')
+    try {
+      await createPurchaseRequest(listing.id)
+      setRequestState('sent')
+    } catch (error) {
+      setRequestState('error')
+      // 409 means the item was sold, or you already asked.
+      setRequestError(
+        error.response?.status === 409
+          ? 'This item is sold or you already sent a request.'
+          : 'Could not send your request. Try again.',
+      )
+    }
+  }
+
   return (
     <div>
       <div className="flex flex-col gap-3">
-        <Button disabled aria-describedby="actions-note">Message seller</Button>
-        <Button disabled aria-describedby="actions-note">Ask to buy</Button>
+        <Button aria-expanded={isWriting} onClick={() => setIsWriting(!isWriting)}>Message seller</Button>
+        <Button
+          onClick={handleAskToBuy}
+          disabled={requestState === 'sending' || requestState === 'sent'}
+        >
+          {requestState === 'sent' ? 'Request sent' : 'Ask to buy'}
+        </Button>
       </div>
-      <p id="actions-note" className="mt-2 text-sm text-muted">Messages and purchase requests are coming soon.</p>
-      <button type="button" aria-pressed={isSaved} onClick={() => setIsSaved(!isSaved)} className={`${textLink} cursor-pointer font-semibold`}>
-        {isSaved ? 'Saved' : 'Save'}
-      </button>
-      <p className="text-sm text-muted">Preview: a save is not kept after you leave this page.</p>
+      {requestError && <p role="alert" className="mt-2 text-danger">{requestError}</p>}
+      {requestState === 'sent' && (
+        <p role="status" className="mt-2 text-sm text-muted">
+          {listing.seller.name} can accept or decline. See it under Requests on your profile.
+        </p>
+      )}
+      {isWriting && (
+        <div className="mt-4">
+          <MessageComposer
+            onSend={handleMessage}
+            label={`Message to ${listing.seller.name}`}
+            placeholder="Hi, is this still available?"
+          />
+        </div>
+      )}
+      <div className="mt-2">
+        <SaveButton listingId={listing.id} initialSaved={listing.is_saved} />
+      </div>
     </div>
   )
 }

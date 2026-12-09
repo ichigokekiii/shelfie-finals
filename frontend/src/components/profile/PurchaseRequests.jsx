@@ -1,10 +1,43 @@
+import { useEffect, useState } from 'react'
+import { updatePurchaseRequest } from '../../api/purchaseRequests'
 import Button from '../Button'
+import ErrorMessage from '../ErrorMessage'
 import RequestRow from './RequestRow'
 
-function PurchaseRequests({ incoming, outgoing }) {
+function PurchaseRequests({ incoming: firstIncoming, outgoing: firstOutgoing }) {
+  // Copies of the lists, so an answered request changes on screen right away.
+  const [incoming, setIncoming] = useState(firstIncoming)
+  const [outgoing, setOutgoing] = useState(firstOutgoing)
+  const [busyId, setBusyId] = useState(null)
+  const [error, setError] = useState('')
+
+  // When the parent sends new lists, such as after loading from the server, show those.
+  useEffect(() => {
+    setIncoming(firstIncoming)
+    setOutgoing(firstOutgoing)
+  }, [firstIncoming, firstOutgoing])
+
+  // status is 'accepted' or 'declined' for the seller, 'cancelled' for the buyer.
+  async function answer(request, status, setList) {
+    setBusyId(request.id)
+    setError('')
+    try {
+      await updatePurchaseRequest(request.id, status)
+      setList((current) => current.map((item) => (item.id === request.id ? { ...item, status } : item)))
+    } catch (problem) {
+      setError(
+        problem.response?.status === 409
+          ? 'This item is no longer available.'
+          : 'Could not update the request. Please try again.',
+      )
+    } finally {
+      setBusyId(null)
+    }
+  }
+
   return (
     <div className="max-w-3xl">
-      <p id="requests-note" className="text-sm text-muted">Answering and cancelling requests is not available yet.</p>
+      {error && <ErrorMessage message={error} />}
 
       <section aria-labelledby="incoming-heading" className="mt-6">
         <h2 id="incoming-heading" className="font-serif text-2xl">For your items</h2>
@@ -12,10 +45,19 @@ function PurchaseRequests({ incoming, outgoing }) {
         <ul>
           {incoming.map((request) => (
             <RequestRow key={request.id} request={request} who={`From ${request.buyer.name}`}>
-              <Button disabled aria-label={`Accept ${request.buyer.name}'s request`} aria-describedby="requests-note">
+              <Button
+                disabled={busyId === request.id}
+                onClick={() => answer(request, 'accepted', setIncoming)}
+                aria-label={`Accept ${request.buyer.name}'s request`}
+              >
                 Accept
               </Button>
-              <Button variant="secondary" disabled aria-label={`Decline ${request.buyer.name}'s request`} aria-describedby="requests-note">
+              <Button
+                variant="secondary"
+                disabled={busyId === request.id}
+                onClick={() => answer(request, 'declined', setIncoming)}
+                aria-label={`Decline ${request.buyer.name}'s request`}
+              >
                 Decline
               </Button>
             </RequestRow>
@@ -29,7 +71,12 @@ function PurchaseRequests({ incoming, outgoing }) {
         <ul>
           {outgoing.map((request) => (
             <RequestRow key={request.id} request={request} who="You asked to buy">
-              <Button variant="secondary" disabled aria-label={`Cancel request for ${request.listing.title}`} aria-describedby="requests-note">
+              <Button
+                variant="secondary"
+                disabled={busyId === request.id}
+                onClick={() => answer(request, 'cancelled', setOutgoing)}
+                aria-label={`Cancel request for ${request.listing.title}`}
+              >
                 Cancel request
               </Button>
             </RequestRow>

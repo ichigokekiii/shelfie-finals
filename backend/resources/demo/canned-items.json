@@ -1,0 +1,6 @@
+[
+  { "label": "jacket", "box": { "x": 0.05, "y": 0.25, "width": 0.312, "height": 0.5 } },
+  { "label": "textbook", "box": { "x": 0.4, "y": 0.45, "width": 0.15, "height": 0.3 } },
+  { "label": "kettle", "box": { "x": 0.581, "y": 0.462, "width": 0.2, "height": 0.288 } },
+  { "label": "plant", "box": { "x": 0.819, "y": 0.333, "width": 0.148, "height": 0.417 } }
+]

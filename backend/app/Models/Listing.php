@@ -33,7 +33,10 @@ class Listing extends Model
     // A "scope" is a reusable filter: Listing::visible() keeps only what the public may see.
     public function scopeVisible(Builder $query): void
     {
-        $query->where('status', 'available')->where('is_hidden', false);
+        // whereHas() keeps only listings whose related seller matches the condition.
+        $query->where('status', 'available')
+            ->where('is_hidden', false)
+            ->whereHas('seller', fn ($query) => $query->whereNull('blocked_at'));
     }
 
     public function seller(): BelongsTo

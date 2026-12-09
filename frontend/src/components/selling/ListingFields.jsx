@@ -5,9 +5,13 @@ import checkListingField from './checkListingField'
 import ConditionField from './ConditionField'
 import DescriptionField from './DescriptionField'
 
-// The fields every listing needs. The parent owns the values, and this shows what is wrong.
-function ListingFields({ values, onChange }) {
-  const [errors, setErrors] = useState({})
+// The fields every listing needs. The parent owns the values. The messages are kept here
+// unless the parent passes "errors" and "onErrorsChange" to own them too (the listing form
+// does, so it can also show errors found on submit and errors from the server).
+function ListingFields({ values, onChange, errors: parentErrors, onErrorsChange }) {
+  const [ownErrors, setOwnErrors] = useState({})
+  const errors = parentErrors ?? ownErrors
+  const setErrors = onErrorsChange ?? setOwnErrors
 
   function handleChange(event) {
     const { name, value } = event.target

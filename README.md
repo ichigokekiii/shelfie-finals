@@ -71,16 +71,28 @@ From the project root, this runs the backend and frontend tests and builds both 
 bash scripts/check.sh
 ```
 
+## Demo without Qwen
+
+No key, no network, no cost. Set this in `backend/.env`:
+
+```
+SHELFIE_DETECTOR=fake
+```
+
+Detection then returns four canned items (jacket, textbook, kettle, plant) whatever photo is uploaded. Their boxes match the sample shelf photo in `frontend/src/sample/shelf.svg`, so upload that picture for outlines that land on the objects. Set `SHELFIE_DETECTOR=qwen` (the default) to use the real model again. The canned items live in `backend/resources/demo/canned-items.json`.
+
 ## Photo detection test
 
 Needs a Qwen key. Each run is a paid call. Use a JPEG or PNG under 10 MB that is saved upright. Photos in `backend/storage/app/private/` stay out of Git.
 
 ```bash
 cd backend
-php artisan shelfie:detect storage/app/private/spike/photo-1.jpg | tee storage/app/private/spike/photo-1.json
+php artisan shelfie:detect storage/app/private/spike/photo-1.jpg --raw | tee storage/app/private/spike/photo-1.json
 ```
 
-To see the boxes on the photo (add `--thousand` if the numbers are on a 0 to 1000 scale):
+`--raw` prints the corners exactly as the model gave them, which is what shows whether it uses pixels or a 0 to 1000 scale (set `QWEN_BOX_FORMAT` to `pixels` or `thousand`). `--raw` always calls the real model, so it needs a real key even when `SHELFIE_DETECTOR=fake`. Without `--raw` the boxes are fractions of the photo, as the app uses them.
+
+To see the boxes on the photo (add `--thousand` if the `--raw` numbers are on a 0 to 1000 scale):
 
 ```bash
 php ../scripts/draw-boxes.php storage/app/private/spike/photo-1.jpg storage/app/private/spike/photo-1.json storage/app/private/spike/photo-1-boxes.jpg

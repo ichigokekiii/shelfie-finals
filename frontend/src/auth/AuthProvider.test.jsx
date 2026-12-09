@@ -1,12 +1,13 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
-import api, { getCsrfCookie } from '../lib/api'
+import api, { getCsrfCookie, setUnauthorizedHandler } from '../lib/api'
 import AuthProvider from './AuthProvider'
 import useAuth from './useAuth'
 
 vi.mock('../lib/api', () => ({
   default: { get: vi.fn(), post: vi.fn() },
   getCsrfCookie: vi.fn(),
+  setUnauthorizedHandler: vi.fn(),
 }))
 
 const user = { id: 1, name: 'Ana', email: 'ana@example.com', role: 'member', location: null }
@@ -22,7 +23,7 @@ function userResponse(signedInUser = user) {
 }
 
 function AuthConsumer() {
-  const { user, isLoading, login, register, logout } = useAuth()
+  const { user, isLoading, login, register, logout, updateUser } = useAuth()
 
   return (
     <>
@@ -30,6 +31,7 @@ function AuthConsumer() {
       <button onClick={() => login(loginFields)}>Log in</button>
       <button onClick={() => register(registerFields)}>Create account</button>
       <button onClick={() => logout()}>Log out</button>
+      <button onClick={() => updateUser({ ...user, name: 'Ana Cruz' })}>Rename</button>
     </>
   )
 }
@@ -126,4 +128,27 @@ it.each([
 
   expect(await screen.findByText('Guest')).toBeInTheDocument()
   expect(api.post).toHaveBeenCalledWith('/logout')
+})
+
+it('signs the user out when the unauthorized handler runs, and removes it on unmount', async () => {
+  const { unmount } = renderAuth()
+  await screen.findByText('Ana')
+
+  const handler = setUnauthorizedHandler.mock.calls[0][0]
+  expect(handler).toBeTypeOf('function')
+
+  act(() => handler())
+  expect(screen.getByRole('status')).toHaveTextContent('Guest')
+
+  unmount()
+  expect(setUnauthorizedHandler).toHaveBeenLastCalledWith(null)
+})
+
+it('changes the user everywhere after updateUser', async () => {
+  renderAuth()
+  expect(await screen.findByText('Ana')).toBeInTheDocument()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Rename' }))
+
+  expect(screen.getByRole('status')).toHaveTextContent('Ana Cruz')
 })

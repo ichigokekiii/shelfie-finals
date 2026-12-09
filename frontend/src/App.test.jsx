@@ -8,6 +8,7 @@ import App from './App'
 vi.mock('./lib/api', () => ({
   default: { get: vi.fn(), post: vi.fn() },
   getCsrfCookie: vi.fn(),
+  setUnauthorizedHandler: vi.fn(),
 }))
 
 // These tests only check which page each address opens. Each page is swapped for a
