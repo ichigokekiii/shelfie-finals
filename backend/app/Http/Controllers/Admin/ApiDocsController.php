@@ -9,7 +9,22 @@ class ApiDocsController extends Controller
 {
     public function index(): View
     {
-        return view('admin.api-docs.index', ['routes' => $this->listingRoutes()]);
+        return view('admin.api-docs.index', [
+            'routes' => $this->listingRoutes(),
+            'errorCases' => $this->errorCases(),
+        ]);
+    }
+
+    // The error bodies are the same for every route. 401 and 403 are copied from handoff/API-CONTRACT.md.
+    // The contract only gives a generic body for 404, so it is shown as is. The 422 message is an example.
+    private function errorCases(): array
+    {
+        return [
+            ['status' => 401, 'meaning' => 'Not signed in', 'body' => ['message' => 'Unauthenticated.']],
+            ['status' => 403, 'meaning' => 'Signed in but not allowed (for example not the owner)', 'body' => ['message' => 'This action is unauthorized.']],
+            ['status' => 404, 'meaning' => 'Missing, or hidden, sold, deleted or its seller is blocked, unless you are the owner', 'body' => ['message' => '...']],
+            ['status' => 422, 'meaning' => 'Invalid input', 'body' => ['message' => 'The title field is required.', 'errors' => ['title' => ['The title field is required.']]]],
+        ];
     }
 
     // Written by hand from handoff/API-CONTRACT.md. Update both together.
@@ -53,7 +68,7 @@ class ApiDocsController extends Controller
                 'path' => '/api/listings/{listing}',
                 'summary' => 'Show one listing.',
                 'auth' => 'Anyone',
-                'errors' => '404 when hidden, sold or deleted, except for its owner',
+                'errors' => '404 when missing, hidden, sold, deleted or its seller is blocked, except for its owner',
                 'request' => 'GET /api/listings/10',
                 'status' => '200 OK',
                 'response' => ['data' => $listing],

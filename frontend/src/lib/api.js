@@ -7,6 +7,29 @@ const api = axios.create({
   withXSRFToken: true,
 })
 
+let unauthorizedHandler = null
+
+// AuthProvider registers a function here that signs the user out in the UI.
+export function setUnauthorizedHandler(handler) {
+  unauthorizedHandler = handler
+}
+
+// These calls expect a 401 when nobody is signed in or the password is wrong,
+// so they must not trigger the sign-out (that would loop on the login page).
+const pathsThatMayReturn401 = ['/user', '/login', '/register']
+
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const path = error.config?.url
+    if (error.response?.status === 401 && !pathsThatMayReturn401.includes(path)) {
+      unauthorizedHandler?.()
+    }
+    // The error still reaches the caller, so each screen can react to it too.
+    return Promise.reject(error)
+  },
+)
+
 export function getCsrfCookie() {
   return api.get('/sanctum/csrf-cookie', { baseURL: '/' })
 }

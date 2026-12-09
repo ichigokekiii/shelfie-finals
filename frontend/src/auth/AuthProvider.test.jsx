@@ -1,12 +1,13 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
-import api, { getCsrfCookie } from '../lib/api'
+import api, { getCsrfCookie, setUnauthorizedHandler } from '../lib/api'
 import AuthProvider from './AuthProvider'
 import useAuth from './useAuth'
 
 vi.mock('../lib/api', () => ({
   default: { get: vi.fn(), post: vi.fn() },
   getCsrfCookie: vi.fn(),
+  setUnauthorizedHandler: vi.fn(),
 }))
 
 const user = { id: 1, name: 'Ana', email: 'ana@example.com', role: 'member', location: null }
@@ -126,4 +127,18 @@ it.each([
 
   expect(await screen.findByText('Guest')).toBeInTheDocument()
   expect(api.post).toHaveBeenCalledWith('/logout')
+})
+
+it('signs the user out when the unauthorized handler runs, and removes it on unmount', async () => {
+  const { unmount } = renderAuth()
+  await screen.findByText('Ana')
+
+  const handler = setUnauthorizedHandler.mock.calls[0][0]
+  expect(handler).toBeTypeOf('function')
+
+  act(() => handler())
+  expect(screen.getByRole('status')).toHaveTextContent('Guest')
+
+  unmount()
+  expect(setUnauthorizedHandler).toHaveBeenLastCalledWith(null)
 })

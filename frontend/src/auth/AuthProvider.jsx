@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import api, { getCsrfCookie } from '../lib/api'
+import api, { getCsrfCookie, setUnauthorizedHandler } from '../lib/api'
 import AuthContext from './AuthContext'
 
 export default function AuthProvider({ children }) {
@@ -31,6 +31,12 @@ export default function AuthProvider({ children }) {
 
     restoreSession()
     return () => controller.abort()
+  }, [])
+
+  useEffect(() => {
+    // Any other call that gets 401 means the session ended, so show the user as signed out.
+    setUnauthorizedHandler(() => setUser(null))
+    return () => setUnauthorizedHandler(null)
   }, [])
 
   function finishAuthChange(nextUser) {

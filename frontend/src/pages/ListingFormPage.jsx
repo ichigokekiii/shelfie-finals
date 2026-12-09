@@ -1,4 +1,4 @@
-import { Link, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import AppLayout from '../components/AppLayout'
 import EmptyState from '../components/EmptyState'
 import { textLink } from '../components/linkStyles'
@@ -9,6 +9,7 @@ import NotFoundPage from './NotFoundPage'
 // Used by /listings/new (no id) and /listings/:id/edit.
 export default function ListingFormPage() {
   const { id } = useParams()
+  const navigate = useNavigate()
   const listing = sampleListings.find((item) => String(item.id) === id)
 
   if (id && !listing) {
@@ -35,7 +36,12 @@ export default function ListingFormPage() {
   // The key makes React start a fresh form when the address changes to another listing.
   return (
     <AppLayout>
-      <ListingForm key={id ?? 'new'} listing={listing} />
+      <ListingForm
+        key={id ?? 'new'}
+        listing={listing}
+        onSaved={(saved) => navigate(`/listings/${saved.id}`)}
+        onDeleted={() => navigate('/me/listings')}
+      />
     </AppLayout>
   )
 }
