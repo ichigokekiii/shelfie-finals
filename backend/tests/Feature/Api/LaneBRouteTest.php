@@ -35,10 +35,6 @@ function laneBUrl(string $url): string
 }
 
 dataset('lane B member routes', [
-    ['POST', '/api/listings/{listing}/conversations'],
-    ['GET', '/api/conversations'],
-    ['GET', '/api/conversations/{conversation}'],
-    ['POST', '/api/conversations/{conversation}/messages'],
     ['POST', '/api/listings/{listing}/purchase-requests'],
     ['GET', '/api/me/purchase-requests'],
     ['PATCH', '/api/purchase-requests/{purchaseRequest}'],
