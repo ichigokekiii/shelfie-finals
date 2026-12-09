@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react'
 import { getConversations } from '../api/conversations'
 import AppLayout from '../components/AppLayout'
+import ErrorMessage from '../components/ErrorMessage'
 import ConversationList from '../components/messages/ConversationList'
-import { sampleConversations } from '../sample/messages'
+import Spinner from '../components/Spinner'
 
 export default function InboxPage() {
-  // Sample data here is removed when the screen is connected to the API.
-  // Starts on the sample list. The real list replaces it as soon as the server answers.
-  const [conversations, setConversations] = useState(sampleConversations)
+  // null means the list has not arrived yet.
+  const [conversations, setConversations] = useState(null)
+  const [loadFailed, setLoadFailed] = useState(false)
+  const [reloadCount, setReloadCount] = useState(0)
 
   useEffect(() => {
     let isActive = true
@@ -15,9 +17,11 @@ export default function InboxPage() {
     async function loadConversations() {
       try {
         const list = await getConversations()
-        if (isActive) setConversations(list)
+        if (!isActive) return
+        setConversations(list)
+        setLoadFailed(false)
       } catch {
-        // The sample list stays on screen until the messages routes are connected.
+        if (isActive) setLoadFailed(true)
       }
     }
 
@@ -26,7 +30,19 @@ export default function InboxPage() {
     return () => {
       isActive = false
     }
-  }, [])
+  }, [reloadCount])
+
+  function retry() {
+    setLoadFailed(false)
+    setReloadCount(reloadCount + 1)
+  }
+
+  let content = <Spinner label="Loading messages" />
+  if (loadFailed) {
+    content = <ErrorMessage message="Could not load your messages." onRetry={retry} />
+  } else if (conversations) {
+    content = <ConversationList conversations={conversations} />
+  }
 
   return (
     <AppLayout>
@@ -34,9 +50,9 @@ export default function InboxPage() {
       <div className="md:grid md:grid-cols-[20rem_1fr] md:gap-8">
         <div>
           <h1 className="mb-4 font-serif text-4xl tracking-tight">Messages</h1>
-          <ConversationList conversations={conversations} />
+          {content}
         </div>
-        {conversations.length > 0 && (
+        {conversations?.length > 0 && (
           <p className="hidden border-l border-line py-24 text-center text-muted md:block">Choose a conversation to read it.</p>
         )}
       </div>

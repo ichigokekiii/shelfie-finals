@@ -29,11 +29,15 @@ function ConversationList({ conversations, currentId }) {
             <span className="min-w-0 flex-1">
               <span className="flex items-baseline justify-between gap-2">
                 <span className="truncate font-semibold">{conversation.other_user.name}</span>
-                <span className="shrink-0 text-sm text-muted">{formatShortDay(conversation.last_message.created_at)}</span>
+                <span className="shrink-0 text-sm text-muted">{conversation.last_message && formatShortDay(conversation.last_message.created_at)}</span>
               </span>
-              <span className="block truncate text-muted">{conversation.last_message.body}</span>
+              <span className="block truncate text-muted">{conversation.last_message?.body}</span>
             </span>
-            <img src={conversation.listing.image_url} alt={conversation.listing.title} className="size-12 shrink-0 overflow-hidden rounded-lg bg-line object-cover text-xs" />
+            {conversation.listing.image_url ? (
+              <img src={conversation.listing.image_url} alt={conversation.listing.title} className="size-12 shrink-0 overflow-hidden rounded-lg bg-line object-cover text-xs" />
+            ) : (
+              <span aria-hidden="true" className="size-12 shrink-0 rounded-lg bg-line" />
+            )}
           </Link>
         </li>
       ))}

@@ -1,22 +1,57 @@
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
+import { getPublicProfile } from '../api/profile'
 import AppLayout from '../components/AppLayout'
 import Avatar from '../components/Avatar'
 import ListingGrid from '../components/discovery/ListingGrid'
-import { primaryLink } from '../components/linkStyles'
 import EmptyState from '../components/EmptyState'
-import { sampleListings, sampleSellers } from '../sample/listings'
+import ErrorMessage from '../components/ErrorMessage'
+import { primaryLink } from '../components/linkStyles'
+import Spinner from '../components/Spinner'
 import NotFoundPage from './NotFoundPage'
 
 export default function SellerPage() {
   const { id } = useParams()
-  const seller = sampleSellers.find((item) => String(item.id) === id)
+  // The answer for one seller: { id, seller, listings }, or { id, status } when it failed.
+  const [result, setResult] = useState(null)
+  const [reloadCount, setReloadCount] = useState(0)
 
-  if (!seller) return <NotFoundPage />
+  useEffect(() => {
+    let isStale = false
+    getPublicProfile(id)
+      .then((body) => {
+        if (isStale) return
+        setResult({ id, seller: body.data, listings: body.listings })
+      })
+      .catch((error) => {
+        if (!isStale) setResult({ id, status: error.response?.status ?? 0 })
+      })
+    return () => {
+      isStale = true
+    }
+  }, [id, reloadCount])
 
-  // A public profile shows available items only.
-  const listings = sampleListings.filter(
-    (listing) => listing.seller.id === seller.id && listing.status === 'available',
-  )
+  if (result === null || result.id !== id) {
+    return <AppLayout><Spinner label="Loading profile" /></AppLayout>
+  }
+
+  if (result.status === 404) return <NotFoundPage />
+
+  if (!result.seller) {
+    return (
+      <AppLayout>
+        <ErrorMessage
+          message="Could not load this profile."
+          onRetry={() => {
+            setResult(null)
+            setReloadCount(reloadCount + 1)
+          }}
+        />
+      </AppLayout>
+    )
+  }
+
+  const { seller, listings } = result
 
   return (
     <AppLayout>

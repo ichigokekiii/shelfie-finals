@@ -17,3 +17,9 @@ export async function updateProfile(values) {
   })
   return response.data.data
 }
+
+// A public seller profile: { data: PublicUser, listings: [Listing] }, their available listings.
+export async function getPublicProfile(userId) {
+  const response = await api.get(`/users/${userId}`)
+  return response.data
+}

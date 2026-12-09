@@ -32,8 +32,8 @@ export function readFeedParams(searchParams) {
   }
 }
 
-// The object for axios "params". The API wants centavos and no empty values.
-export function toApiQuery(params, page) {
+// The filters for getListings. The API wants centavos and no empty values. The page number is passed separately.
+export function toApiQuery(params) {
   const query = {}
   if (params.q) query.q = params.q
   if (params.category) query.category = params.category
@@ -41,7 +41,6 @@ export function toApiQuery(params, page) {
   if (params.min_price !== '') query.min_price = Math.round(Number(params.min_price) * 100)
   if (params.max_price !== '') query.max_price = Math.round(Number(params.max_price) * 100)
   query.sort = params.sort
-  query.page = page
   return query
 }
 

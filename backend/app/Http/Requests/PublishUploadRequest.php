@@ -48,12 +48,58 @@ class PublishUploadRequest extends FormRequest
         ];
     }
 
-    // Checks that need two fields at once: each box must stay inside the photo.
+    // Friendly names for the messages. :position is the item's place in the list, from 1.
+    public function attributes(): array
+    {
+        return [
+            'items.*.title' => 'item :position title',
+            'items.*.description' => 'item :position description',
+            'items.*.condition' => 'item :position condition',
+            'items.*.price_centavos' => 'item :position price',
+            'items.*.category_id' => 'item :position category',
+            'items.*.box' => 'item :position box',
+            'items.*.box.x' => 'item :position box x',
+            'items.*.box.y' => 'item :position box y',
+            'items.*.box.width' => 'item :position box width',
+            'items.*.box.height' => 'item :position box height',
+        ];
+    }
+
+    // Laravel's default "required" text adds the word "field". Drop it for the item fields.
+    public function messages(): array
+    {
+        return [
+            'items.*.title.required' => 'The :attribute is required.',
+            'items.*.description.required' => 'The :attribute is required.',
+            'items.*.condition.required' => 'The :attribute is required.',
+            'items.*.price_centavos.required' => 'The :attribute is required.',
+            'items.*.category_id.required' => 'The :attribute is required.',
+            'items.*.box.required' => 'The :attribute is required.',
+            'items.*.box.x.required' => 'The :attribute is required.',
+            'items.*.box.y.required' => 'The :attribute is required.',
+            'items.*.box.width.required' => 'The :attribute is required.',
+            'items.*.box.height.required' => 'The :attribute is required.',
+        ];
+    }
+
+    // Checks that need two fields at once: each box must stay inside the photo,
+    // and one suggested box may be published only once.
     public function after(): array
     {
         return [
             function (Validator $validator) {
+                $seenCandidates = [];
+
                 foreach ((array) $this->input('items', []) as $index => $item) {
+                    $candidateId = $item['candidate_id'] ?? null;
+
+                    if (is_numeric($candidateId)) {
+                        if (in_array((int) $candidateId, $seenCandidates, true)) {
+                            $validator->errors()->add("items.$index.candidate_id", 'This detected item is already in the list.');
+                        }
+                        $seenCandidates[] = (int) $candidateId;
+                    }
+
                     $box = $item['box'] ?? null;
 
                     if (! is_array($box) || ! is_numeric($box['x'] ?? null) || ! is_numeric($box['y'] ?? null)

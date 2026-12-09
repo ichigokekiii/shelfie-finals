@@ -4,7 +4,7 @@ import { textLink } from '../linkStyles'
 import useSaveState from './SaveButtonState'
 
 // The text "Save" button on the listing page. Guests are sent to the login page.
-function SaveButton({ listingId, initialSaved }) {
+function SaveButton({ listingId, title, initialSaved }) {
   const { user } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
@@ -21,7 +21,7 @@ function SaveButton({ listingId, initialSaved }) {
 
   return (
     <div>
-      <button type="button" aria-pressed={isSaved} onClick={handleClick} className={`${textLink} cursor-pointer font-semibold`}>
+      <button type="button" aria-label={isSaved ? `Remove ${title} from saved` : `Save ${title}`} aria-pressed={isSaved} onClick={handleClick} className={`${textLink} cursor-pointer font-semibold`}>
         {isSaved ? 'Saved' : 'Save'}
       </button>
       {hasError && <p role="alert" className="text-sm text-danger">Could not save this listing. Try again.</p>}

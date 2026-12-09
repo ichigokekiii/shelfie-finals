@@ -125,3 +125,17 @@ it('answers 404 when the photo file is missing', function () {
         ->getJson("/api/uploads/{$upload->id}/image")
         ->assertNotFound();
 });
+
+it('answers 429 after 20 uploads in a minute', function () {
+    Storage::fake('uploads');
+    $this->withHeader('Origin', 'http://localhost:5173');
+    $this->actingAs(User::factory()->create(), 'web');
+
+    foreach (range(1, 20) as $ignored) {
+        $this->postJson('/api/uploads', ['photo' => UploadedFile::fake()->image('room.jpg')])->assertCreated();
+    }
+
+    $this->postJson('/api/uploads', ['photo' => UploadedFile::fake()->image('room.jpg')])
+        ->assertStatus(429)
+        ->assertJsonStructure(['message']);
+});

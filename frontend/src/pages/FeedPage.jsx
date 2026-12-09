@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
+import { getCategories } from '../api/categories'
+import { getListings } from '../api/listings'
 import AppLayout from '../components/AppLayout'
 import Button from '../components/Button'
 import CategoryTabs from '../components/discovery/CategoryTabs'
@@ -9,15 +11,7 @@ import SearchBar from '../components/discovery/SearchBar'
 import EmptyState from '../components/EmptyState'
 import ErrorMessage from '../components/ErrorMessage'
 import Spinner from '../components/Spinner'
-import filterSample from '../lib/filterSample'
 import { cleanPrice, readFeedParams, toApiQuery, toSearchString } from '../lib/listingQuery'
-import { sampleListings } from '../sample/listings'
-
-// The only place the feed gets its data. Connecting to the API replaces just this body with
-// api.get('/listings', { params: toApiQuery(params, page) }) and returns response.data.
-async function loadListings(params, page) {
-  return filterSample(sampleListings, toApiQuery(params, page))
-}
 
 export default function FeedPage() {
   // The filters live in the address (?q=mug&category=home), so a reload keeps them.
@@ -41,12 +35,26 @@ export default function FeedPage() {
   const [hasMoreFailed, setHasMoreFailed] = useState(false)
   const [isLoadingMore, setIsLoadingMore] = useState(false)
   const [reloadCount, setReloadCount] = useState(0)
+  // The category tabs. If they fail to load, the feed still works with only the "All" tab.
+  const [categories, setCategories] = useState([])
+
+  useEffect(() => {
+    let isStale = false
+    getCategories()
+      .then((list) => {
+        if (!isStale) setCategories(list)
+      })
+      .catch(() => {})
+    return () => {
+      isStale = true
+    }
+  }, [])
 
   // Load page 1 whenever the filters in the address change. The old cards stay until the new ones arrive.
   useEffect(() => {
     let isStale = false
     // The effect only depends on the text, so it reads the filters back out of that text.
-    loadListings(readFeedParams(new URLSearchParams(queryString)), 1)
+    getListings(toApiQuery(readFeedParams(new URLSearchParams(queryString))), 1)
       .then((response) => {
         if (isStale) return
         setResults({
@@ -90,7 +98,7 @@ export default function FeedPage() {
     setIsLoadingMore(true)
     setHasMoreFailed(false)
     try {
-      const response = await loadListings(params, results.page + 1)
+      const response = await getListings(toApiQuery(params), results.page + 1)
       // Add the new page, skipping any card that is already shown.
       setResults((current) => {
         if (current.query !== queryString) return current
@@ -124,6 +132,9 @@ export default function FeedPage() {
     params.sort !== 'newest',
   ].filter(Boolean).length
 
+  // A search word or a category tab also counts as a filter.
+  const hasActiveFilter = activeFilterCount > 0 || params.q !== '' || params.category !== ''
+
   const searchBar = (
     <SearchBar
       search={searchText}
@@ -144,7 +155,7 @@ export default function FeedPage() {
   return (
     <AppLayout search={searchBar}>
       <h1 className="sr-only">Browse listings</h1>
-      <CategoryTabs selected={params.category || 'all'} onSelect={(slug) => changeParams({ category: slug === 'all' ? '' : slug })} />
+      <CategoryTabs categories={categories} selected={params.category || 'all'} onSelect={(slug) => changeParams({ category: slug === 'all' ? '' : slug })} />
 
       {isPanelOpen && (
         <FilterPanel id="feed-filters" filters={panelFilters} onChange={changeFilters} onClear={clearFilters} />
@@ -169,11 +180,15 @@ export default function FeedPage() {
           </p>
 
           {listings.length === 0 && (
-            <EmptyState
-              title="Nothing on this shelf yet"
-              message="Try another word, category or filter."
-              action={<Button onClick={clearFilters}>Clear filters</Button>}
-            />
+            hasActiveFilter ? (
+              <EmptyState
+                title="No matches for these filters"
+                message="Try another word, category or filter."
+                action={<Button onClick={clearFilters}>Clear filters</Button>}
+              />
+            ) : (
+              <EmptyState title="Nothing on this shelf yet" message="Check back soon, new things are listed every day." />
+            )
           )}
           {listings.length > 0 && <h2 className="sr-only">Results</h2>}
           {/* The grid stays on the page when empty, so it remembers what you marked as saved. */}

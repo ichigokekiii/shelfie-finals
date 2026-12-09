@@ -1,16 +1,18 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
+import { getCategories } from '../api/categories'
 import { publishItems } from '../api/uploads'
 import AppLayout from '../components/AppLayout'
 import Button from '../components/Button'
 import EmptyState from '../components/EmptyState'
+import ErrorMessage from '../components/ErrorMessage'
 import emptyListingValues from '../components/selling/emptyListingValues'
 import ItemCrop from '../components/selling/ItemCrop'
 import ListingFields from '../components/selling/ListingFields'
 import { primaryLink, textLink } from '../components/linkStyles'
+import Spinner from '../components/Spinner'
 import readItemErrors, { readFirstMessage } from '../lib/readItemErrors'
 import readServerErrors from '../lib/readServerErrors'
-import { sampleUpload } from '../sample/upload'
 
 // A new item starts with the detected label as its title, with a capital first letter.
 function startingValues(candidate) {
@@ -25,7 +27,8 @@ function toCentavos(pesos) {
   return pesos === '' ? null : Math.round(Number(pesos) * 100)
 }
 
-// One item of the publish request. A box drawn by hand has no candidate_id.
+// One item of the publish request. A box drawn by hand has an id like "hand-1" and no
+// candidate_id. A found item has the number the server gave it.
 function buildPublishItem(item, values, box) {
   const body = {
     box,
@@ -35,7 +38,7 @@ function buildPublishItem(item, values, box) {
     price_centavos: toCentavos(values.price_pesos),
     category_id: values.category_id === '' ? null : Number(values.category_id),
   }
-  return item.source === 'manual' ? body : { candidate_id: item.id, ...body }
+  return typeof item.id === 'number' ? { candidate_id: item.id, ...body } : body
 }
 
 // The server names the price field price_centavos, but the form field is price_pesos.
@@ -66,11 +69,11 @@ export default function SellDetailsPage() {
   // True from the click until the answer comes back, so a fast double click sends one request.
   const isSendingRef = useRef(false)
 
-  // Opened directly, with nothing picked in step 1, the page shows every sample item.
-  const upload = location.state?.upload ?? sampleUpload
+  // Opened directly, with no photo from step 1, there are no items and the page says so.
+  const upload = location.state?.upload ?? null
   const drawn = location.state?.drawn ?? []
-  const allItems = [...upload.candidates, ...drawn]
-  const selectedIds = location.state?.selectedIds ?? allItems.map((item) => item.id)
+  const allItems = [...(upload?.candidates ?? []), ...drawn]
+  const selectedIds = location.state?.selectedIds ?? []
   const items = allItems.filter((item) => selectedIds.includes(item.id))
 
   const [index, setIndex] = useState(0)
@@ -83,6 +86,22 @@ export default function SellDetailsPage() {
   const [formError, setFormError] = useState('')
   const [isSending, setIsSending] = useState(false)
   const [published, setPublished] = useState(null)
+  const [categories, setCategories] = useState(null)
+  const [categoriesFailed, setCategoriesFailed] = useState(false)
+  // Changing this number loads the categories again, for the Retry button.
+  const [attempt, setAttempt] = useState(0)
+
+  // The category dropdown needs the real categories. The cleanup ignores a late answer.
+  useEffect(() => {
+    let isCancelled = false
+    setCategoriesFailed(false)
+    getCategories()
+      .then((loaded) => !isCancelled && setCategories(loaded))
+      .catch(() => !isCancelled && setCategoriesFailed(true))
+    return () => {
+      isCancelled = true
+    }
+  }, [attempt])
 
   if (published) {
     return (
@@ -131,6 +150,22 @@ export default function SellDetailsPage() {
     )
   }
 
+  if (categoriesFailed) {
+    return (
+      <AppLayout>
+        <ErrorMessage message="We could not load the categories." onRetry={() => setAttempt(attempt + 1)} />
+      </AppLayout>
+    )
+  }
+
+  if (!categories) {
+    return (
+      <AppLayout>
+        <Spinner label="Loading the form" />
+      </AppLayout>
+    )
+  }
+
   const item = items[index]
   const values = drafts[item.id] ?? startingValues(item)
   const box = boxes[item.id] ?? item.box
@@ -159,7 +194,7 @@ export default function SellDetailsPage() {
       return
     }
     const cameBack = { upload: location.state?.upload, selectedIds, drawn, drafts, boxes }
-    navigate(location.state?.upload ? '/sell' : '/sell?state=select', { state: cameBack })
+    navigate('/sell', { state: cameBack })
   }
 
   // Pressing Enter in a field submits the form, which here means "next item".
@@ -291,6 +326,7 @@ export default function SellDetailsPage() {
             {/* The key gives each item fresh fields. */}
             <ListingFields
               key={item.id}
+              categories={categories}
               values={values}
               onChange={changeDraft}
               errors={errorsById[item.id] ?? {}}

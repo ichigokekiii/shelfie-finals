@@ -236,3 +236,16 @@ it('answers 401 to a guest posting a message', function () {
 
     $this->postJson("/api/conversations/{$conversation->id}/messages", ['body' => 'Hi'])->assertUnauthorized();
 });
+
+it('answers 429 after 60 messages in a minute', function () {
+    $conversation = Conversation::factory()->create();
+    $this->actingAs($conversation->buyer, 'web');
+
+    foreach (range(1, 60) as $ignored) {
+        $this->postJson("/api/conversations/{$conversation->id}/messages", ['body' => 'Hi'])->assertCreated();
+    }
+
+    $this->postJson("/api/conversations/{$conversation->id}/messages", ['body' => 'Hi'])
+        ->assertStatus(429)
+        ->assertJsonStructure(['message']);
+});

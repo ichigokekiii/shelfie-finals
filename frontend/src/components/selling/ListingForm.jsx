@@ -44,7 +44,7 @@ function sortServerErrors(error) {
 }
 
 // One form for both cases: no "listing" means a new item.
-function ListingForm({ listing, onSaved, onDeleted }) {
+function ListingForm({ categories, listing, onSaved, onDeleted }) {
   const [values, setValues] = useState(listing ? valuesFrom(listing) : emptyListingValues)
   const [photo, setPhoto] = useState(null)
   const [errors, setErrors] = useState({})
@@ -231,6 +231,7 @@ function ListingForm({ listing, onSaved, onDeleted }) {
         <div>
           <fieldset disabled={Boolean(busy)} className="min-w-0">
             <ListingFields
+              categories={categories}
               values={values}
               onChange={changeValues}
               errors={errors}

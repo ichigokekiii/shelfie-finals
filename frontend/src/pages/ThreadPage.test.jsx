@@ -3,7 +3,6 @@ import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { getConversation, getConversations, sendMessage } from '../api/conversations'
 import AuthContext from '../auth/AuthContext'
-import { sampleConversations, sampleMessages } from '../sample/messages'
 import ThreadPage from './ThreadPage'
 
 vi.mock('../api/conversations', () => ({
@@ -12,8 +11,18 @@ vi.mock('../api/conversations', () => ({
   sendMessage: vi.fn(),
 }))
 
-const conversation = sampleConversations[0]
-const messages = sampleMessages[7]
+const listing = { id: 1, title: 'Green track jacket', price_centavos: 185000, status: 'available', image_url: 'https://img.test/jacket.jpg' }
+const ana = { id: 2, name: 'Ana', location: null, avatar_url: null }
+const ben = { id: 3, name: 'Ben', location: null, avatar_url: null }
+const conversations = [
+  { id: 7, listing, other_user: ana, last_message: { body: 'Yes, it is. Free to meet on Friday?', created_at: '2026-12-09T09:20:00Z' } },
+  { id: 8, listing: { ...listing, id: 13, title: 'Canvas tote' }, other_user: ben, last_message: { body: 'Does a 15 inch laptop fit?', created_at: '2026-12-08T18:05:00Z' } },
+]
+const conversation = conversations[0]
+const messages = [
+  { id: 30, body: 'Hi, is the jacket still there?', is_mine: true, created_at: '2026-12-09T09:05:00Z' },
+  { id: 31, body: 'Yes, it is. Free to meet on Friday?', is_mine: false, created_at: '2026-12-09T09:20:00Z' },
+]
 const scrollIntoView = vi.fn()
 
 function renderAt(path) {
@@ -44,7 +53,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   Element.prototype.scrollIntoView = scrollIntoView
   getConversation.mockResolvedValue({ ...conversation, messages })
-  getConversations.mockResolvedValue(sampleConversations)
+  getConversations.mockResolvedValue(conversations)
 })
 
 afterEach(() => {
@@ -184,4 +193,48 @@ it('keeps a just-sent message when a poll that started before the send answers l
   })
 
   expect(screen.getByText('Friday works')).toBeInTheDocument()
+})
+
+it('shows the not-found page when the server says 403 for a chat', async () => {
+  getConversation.mockRejectedValue({ response: { status: 403 } })
+  renderAt('/messages/5')
+  await tick(0)
+
+  expect(screen.getByRole('heading', { level: 1, name: 'Page not found' })).toBeInTheDocument()
+})
+
+it('shows a loading spinner first and no sample chat', async () => {
+  getConversation.mockReturnValue(new Promise(() => {}))
+  renderAt('/messages/7')
+
+  expect(screen.getByRole('status')).toBeInTheDocument()
+  expect(screen.queryByText('Ana')).not.toBeInTheDocument()
+})
+
+it('shows an error with a retry when the first load fails', async () => {
+  getConversation.mockRejectedValueOnce(new Error('down'))
+  renderAt('/messages/7')
+  await tick(0)
+  expect(screen.getByText('Could not load this chat.')).toBeInTheDocument()
+
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: /try again|retry/i }))
+  })
+  await tick(0)
+  expect(screen.getByRole('heading', { level: 1, name: 'Ana' })).toBeInTheDocument()
+})
+
+it('does not show the empty inbox message beside the chat while the list loads', async () => {
+  getConversations.mockReturnValue(new Promise(() => {}))
+  renderAt('/messages/7')
+  await tick(0)
+
+  expect(screen.queryByText('No messages yet')).not.toBeInTheDocument()
+})
+
+it('shows the conversation list beside the chat', async () => {
+  renderAt('/messages/7')
+  await tick(0)
+
+  expect(screen.getByRole('link', { name: /Ben/ })).toHaveAttribute('href', '/messages/8')
 })

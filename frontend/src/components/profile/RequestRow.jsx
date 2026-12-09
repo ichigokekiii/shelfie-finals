@@ -10,7 +10,11 @@ function RequestRow({ request, who, children }) {
   return (
     <li className="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-line py-5">
       <div className="flex min-w-0 flex-1 basis-64 items-center gap-4">
-        <img src={listing.image_url} alt="" className="size-16 shrink-0 rounded-lg bg-line object-cover" />
+        {listing.image_url ? (
+          <img src={listing.image_url} alt="" className="size-16 shrink-0 rounded-lg bg-line object-cover" />
+        ) : (
+          <span aria-hidden="true" className="size-16 shrink-0 rounded-lg bg-line" />
+        )}
         <div className="min-w-0">
           <Link
             to={`/listings/${listing.id}`}

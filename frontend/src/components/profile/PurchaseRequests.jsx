@@ -4,7 +4,7 @@ import Button from '../Button'
 import ErrorMessage from '../ErrorMessage'
 import RequestRow from './RequestRow'
 
-function PurchaseRequests({ incoming: firstIncoming, outgoing: firstOutgoing }) {
+function PurchaseRequests({ incoming: firstIncoming, outgoing: firstOutgoing, onAccepted }) {
   // Copies of the lists, so an answered request changes on screen right away.
   const [incoming, setIncoming] = useState(firstIncoming)
   const [outgoing, setOutgoing] = useState(firstOutgoing)
@@ -22,8 +22,13 @@ function PurchaseRequests({ incoming: firstIncoming, outgoing: firstOutgoing }) 
     setBusyId(request.id)
     setError('')
     try {
-      await updatePurchaseRequest(request.id, status)
-      setList((current) => current.map((item) => (item.id === request.id ? { ...item, status } : item)))
+      const updated = await updatePurchaseRequest(request.id, status)
+      // Show what the server answered, so the screen matches the database.
+      setList((current) => current.map((item) => (item.id === request.id ? { ...item, ...updated } : item)))
+      // Accepting also declines the other pending requests and sells the listing, so ask the server again.
+      if (status === 'accepted' && onAccepted) {
+        onAccepted()
+      }
     } catch (problem) {
       setError(
         problem.response?.status === 409

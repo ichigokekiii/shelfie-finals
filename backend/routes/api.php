@@ -38,10 +38,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::delete('/listings/{listing}', [ListingController::class, 'destroy']);
     Route::get('/me/listings', [MyListingController::class, 'index']);
 
-    Route::post('/uploads', [UploadController::class, 'store']);
+    Route::post('/uploads', [UploadController::class, 'store'])->middleware('throttle:uploads');
     Route::get('/uploads/{upload}', [UploadController::class, 'show']);
     Route::get('/uploads/{upload}/image', [UploadController::class, 'image']);
-    Route::post('/uploads/{upload}/detect', [UploadController::class, 'detect']);
+    Route::post('/uploads/{upload}/detect', [UploadController::class, 'detect'])->middleware('throttle:detect');
     Route::post('/uploads/{upload}/publish', [UploadController::class, 'publish']);
 });
 
@@ -59,9 +59,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::delete('/listings/{listing}/save', [SaveController::class, 'destroy']);
 
     Route::get('/conversations', [ConversationController::class, 'index']);
-    Route::post('/listings/{listing}/conversations', [ConversationController::class, 'store']);
+    Route::post('/listings/{listing}/conversations', [ConversationController::class, 'store'])->middleware('throttle:messages');
     Route::get('/conversations/{conversation}', [ConversationController::class, 'show']);
-    Route::post('/conversations/{conversation}/messages', [MessageController::class, 'store']);
+    Route::post('/conversations/{conversation}/messages', [MessageController::class, 'store'])->middleware('throttle:messages');
 
     Route::get('/me/purchase-requests', [PurchaseRequestController::class, 'index']);
     Route::post('/listings/{listing}/purchase-requests', [PurchaseRequestController::class, 'store']);

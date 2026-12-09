@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { createListing, deleteListing, markListingSold, updateListing } from '../../api/listings'
+import { sampleCategories } from '../../sample/categories'
 import { sampleListings } from '../../sample/listings'
 import ListingForm from './ListingForm'
 
@@ -21,7 +22,7 @@ function renderForm(props = {}) {
   const onDeleted = vi.fn()
   render(
     <MemoryRouter>
-      <ListingForm listing={null} onSaved={onSaved} onDeleted={onDeleted} {...props} />
+      <ListingForm categories={sampleCategories} listing={null} onSaved={onSaved} onDeleted={onDeleted} {...props} />
     </MemoryRouter>,
   )
   return { onSaved, onDeleted }

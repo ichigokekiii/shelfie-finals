@@ -5,7 +5,7 @@ import { textLink } from '../linkStyles'
 
 // The first thing a seller sees: what the one-photo flow does, and where the photo goes.
 // onChoose gets the chosen file. error is a message about the last file, if it was refused.
-function UploadStart({ onChoose, onUseSample, error }) {
+function UploadStart({ onChoose, error }) {
   const inputRef = useRef(null)
 
   function handleChange(event) {
@@ -46,9 +46,6 @@ function UploadStart({ onChoose, onUseSample, error }) {
             {error}
           </p>
         )}
-        <Button variant="secondary" onClick={onUseSample} className="mt-4">
-          Try it with the sample photo
-        </Button>
       </div>
 
       <p className="mt-6">

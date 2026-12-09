@@ -91,7 +91,7 @@ function ListingActions({ listing }) {
         </div>
       )}
       <div className="mt-2">
-        <SaveButton listingId={listing.id} initialSaved={listing.is_saved} />
+        <SaveButton listingId={listing.id} title={listing.title} initialSaved={listing.is_saved} />
       </div>
     </div>
   )

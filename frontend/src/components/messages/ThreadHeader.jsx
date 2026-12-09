@@ -12,7 +12,11 @@ function ThreadHeader({ conversation }) {
       <Link to="/messages" className={`${textLink} md:hidden`}>Back to messages</Link>
       <h1 className="font-serif text-3xl tracking-tight wrap-anywhere">{otherUser.name}</h1>
       <div className="mt-3 flex items-center gap-4">
-        <img src={listing.image_url} alt={listing.title} className="size-16 shrink-0 overflow-hidden rounded-lg bg-line object-cover text-xs" />
+        {listing.image_url ? (
+          <img src={listing.image_url} alt={listing.title} className="size-16 shrink-0 overflow-hidden rounded-lg bg-line object-cover text-xs" />
+        ) : (
+          <span aria-hidden="true" className="size-16 shrink-0 rounded-lg bg-line" />
+        )}
         <div className="min-w-0">
           <p className="truncate">{listing.title}</p>
           <p className="font-semibold tabular-nums">

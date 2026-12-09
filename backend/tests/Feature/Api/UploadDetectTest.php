@@ -112,3 +112,53 @@ it('answers 401 to a guest', function () {
 
     $this->postJson("/api/uploads/{$upload->id}/detect")->assertUnauthorized();
 });
+
+it('answers 409 for a published upload and never calls Qwen or changes the status', function () {
+    $upload = uploadWithPhoto();
+    $upload->update(['status' => 'published']);
+    $this->mock(QwenVision::class)->shouldNotReceive('detect');
+
+    $this->actingAs($upload->user, 'web')
+        ->postJson("/api/uploads/{$upload->id}/detect")
+        ->assertConflict()
+        ->assertJsonStructure(['message']);
+
+    expect($upload->fresh()->status)->toBe('published');
+});
+
+it('answers 502 and marks the upload for any error, not only RuntimeException', function () {
+    $upload = uploadWithPhoto();
+    $this->mock(QwenVision::class)->shouldReceive('detect')->andThrow(new TypeError('Bad shape from Qwen.'));
+
+    $this->actingAs($upload->user, 'web')
+        ->postJson("/api/uploads/{$upload->id}/detect")
+        ->assertStatus(502)
+        ->assertJsonStructure(['message']);
+
+    expect($upload->fresh()->status)->toBe('detection_failed');
+});
+
+it('answers 502 when the stored photo cannot be read', function () {
+    $upload = Upload::factory()->create(['path' => 'rooms/missing.jpg']);
+    $this->mock(QwenVision::class)->shouldNotReceive('detect');
+
+    $this->actingAs($upload->user, 'web')
+        ->postJson("/api/uploads/{$upload->id}/detect")
+        ->assertStatus(502);
+
+    expect($upload->fresh()->status)->toBe('detection_failed');
+});
+
+it('answers 429 after 10 detect requests in a minute', function () {
+    $upload = uploadWithPhoto();
+    $this->mock(QwenVision::class)->shouldReceive('detect')->andReturn([]);
+    $this->actingAs($upload->user, 'web');
+
+    foreach (range(1, 10) as $ignored) {
+        $this->postJson("/api/uploads/{$upload->id}/detect")->assertOk();
+    }
+
+    $this->postJson("/api/uploads/{$upload->id}/detect")
+        ->assertStatus(429)
+        ->assertJsonStructure(['message']);
+});

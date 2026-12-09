@@ -9,7 +9,6 @@ import UploadLinks from '../components/selling/UploadLinks'
 import UploadStart from '../components/selling/UploadStart'
 import Spinner from '../components/Spinner'
 import readServerErrors from '../lib/readServerErrors'
-import { sampleUpload } from '../sample/upload'
 
 const MAX_PHOTO_BYTES = 10 * 1024 * 1024
 const PHOTO_TYPES = ['image/jpeg', 'image/png']
@@ -17,8 +16,7 @@ const PHOTO_TYPES = ['image/jpeg', 'image/png']
 const SLOW_DETECT_MS = 15000
 
 // Step 1. The screen is always in one phase: choose, loading, uploading, detecting,
-// selecting, nothing or failed. The address can force a phase for demos:
-// /sell?state=uploading, detecting, nothing, failed or select.
+// selecting, nothing or failed.
 export default function SellPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const location = useLocation()
@@ -29,7 +27,7 @@ export default function SellPage() {
   // drawn boxes, the crops and the typed details back when the seller returns from step 2.
   const comingBack = location.state
   const [phase, setPhase] = useState(comingBack?.upload ? 'selecting' : resumeId ? 'loading' : 'choose')
-  // null means the sample photo is in use.
+  // The upload the server made for the chosen photo. null until one exists.
   const [upload, setUpload] = useState(comingBack?.upload ?? null)
   const [message, setMessage] = useState('')
   const [isSlow, setIsSlow] = useState(false)
@@ -37,9 +35,6 @@ export default function SellPage() {
   // Each upload or detect run gets a number. An answer from an older run is ignored,
   // for example a detect answer that arrives after the seller chose to draw by hand.
   const runNumber = useRef(0)
-
-  const demoStep = searchParams.get('state')
-  const step = demoStep === 'select' ? 'selecting' : (demoStep ?? phase)
 
   // Offer boxes by hand if detecting takes too long. The cleanup stops the timer when the
   // phase changes or the page closes.
@@ -146,7 +141,7 @@ export default function SellPage() {
   // The seller gives up on detection and draws the boxes. The selector opens with drawing on.
   function handleDrawByHand() {
     runNumber.current += 1
-    setUpload({ ...(upload ?? sampleUpload), candidates: [] })
+    setUpload({ ...upload, candidates: [] })
     setStartDrawing(true)
     setPhase('selecting')
     setSearchParams({})
@@ -161,15 +156,13 @@ export default function SellPage() {
     setSearchParams({})
   }
 
-  const shownUpload = upload ?? sampleUpload
   // What step 2 sent back only applies to the same photo.
   const restored = comingBack?.upload?.id === upload?.id ? comingBack : null
   const drawn = restored?.drawn ?? []
-  const validIds = [...shownUpload.candidates, ...drawn].map((item) => item.id)
-  // The last sample item starts unticked, so both outline styles are visible.
-  const startingIds = upload
-    ? upload.candidates.map((item) => item.id)
-    : sampleUpload.candidates.slice(0, -1).map((item) => item.id)
+  const foundCandidates = upload?.candidates ?? []
+  const validIds = [...foundCandidates, ...drawn].map((item) => item.id)
+  // Every found item starts ticked.
+  const startingIds = foundCandidates.map((item) => item.id)
   const selectedIds = (restored?.selectedIds ?? startingIds).filter((id) => validIds.includes(id))
 
   // drawnBoxes are the boxes the seller drew by hand, so step 2 and the Back button can find them.
@@ -186,10 +179,10 @@ export default function SellPage() {
   }
 
   function renderStep() {
-    if (step === 'selecting') {
+    if (phase === 'selecting') {
       return (
         <SelectItems
-          upload={shownUpload}
+          upload={upload}
           initialSelectedIds={selectedIds}
           initialDrawn={drawn}
           startDrawing={startDrawing}
@@ -199,27 +192,27 @@ export default function SellPage() {
       )
     }
 
-    if (step === 'loading') {
+    if (phase === 'loading') {
       return <Spinner label="Opening your photo" />
     }
 
-    if (step === 'uploading' || step === 'detecting') {
+    if (phase === 'uploading' || phase === 'detecting') {
       return (
         <div className="text-center">
           <h1 className="font-serif text-4xl tracking-tight sm:text-5xl">Sell an item</h1>
-          <Spinner label={step === 'uploading' ? 'Uploading your photo' : 'Finding items in your photo'} />
-          {step === 'detecting' && isSlow && (
+          <Spinner label={phase === 'uploading' ? 'Uploading your photo' : 'Finding items in your photo'} />
+          {phase === 'detecting' && isSlow && (
             <p className="mb-2 text-muted">This is taking longer than usual. You can wait, or draw the boxes yourself.</p>
           )}
           <UploadLinks
-            onDrawByHand={step === 'detecting' && isSlow ? handleDrawByHand : undefined}
+            onDrawByHand={phase === 'detecting' && isSlow ? handleDrawByHand : undefined}
             onChooseAnother={handleChooseAnother}
           />
         </div>
       )
     }
 
-    if (step === 'nothing') {
+    if (phase === 'nothing') {
       return (
         <EmptyState
           headingLevel="h1"
@@ -230,7 +223,7 @@ export default function SellPage() {
       )
     }
 
-    if (step === 'failed') {
+    if (phase === 'failed') {
       return (
         <div className="text-center">
           <h1 className="font-serif text-4xl tracking-tight sm:text-5xl">Sell an item</h1>
@@ -240,13 +233,7 @@ export default function SellPage() {
       )
     }
 
-    return (
-      <UploadStart
-        onChoose={handleChoose}
-        error={message}
-        onUseSample={() => setSearchParams({ state: 'select' })}
-      />
-    )
+    return <UploadStart onChoose={handleChoose} error={message} />
   }
 
   return <AppLayout>{renderStep()}</AppLayout>

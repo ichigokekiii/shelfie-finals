@@ -1,17 +1,28 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
+import { getListings } from '../api/listings'
 import AppLayout from '../components/AppLayout'
 import HowItWorks from '../components/discovery/HowItWorks'
 import ListingGrid from '../components/discovery/ListingGrid'
 import { primaryLink, textLink } from '../components/linkStyles'
-import { sampleListings } from '../sample/listings'
-
-// A guest has saved nothing and owns nothing, so the preview clears those marks from the sample data.
-const previewListings = sampleListings
-  .filter((listing) => listing.status === 'available')
-  .slice(0, 10)
-  .map((listing) => ({ ...listing, is_saved: false, is_owner: false }))
-
 export default function LandingPage() {
+  // The newest listings for the preview. If they cannot load, the section is simply left out.
+  const [previewListings, setPreviewListings] = useState([])
+
+  useEffect(() => {
+    let isStale = false
+    getListings({}, 1)
+      .then((response) => {
+        // The landing page is for guests, so any saved or owner marks are cleared.
+        const guestView = response.data.slice(0, 10).map((listing) => ({ ...listing, is_saved: false, is_owner: false }))
+        if (!isStale) setPreviewListings(guestView)
+      })
+      .catch(() => {})
+    return () => {
+      isStale = true
+    }
+  }, [])
+
   return (
     <AppLayout>
       <section aria-labelledby="hero" className="text-center">
@@ -23,10 +34,12 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <section aria-labelledby="preview" className="mt-12 sm:mt-16">
-        <h2 id="preview" className="mb-6 font-serif text-3xl tracking-tight sm:text-4xl">Finds, not classifieds.</h2>
-        <ListingGrid listings={previewListings} columns="md:columns-3 lg:columns-5" />
-      </section>
+      {previewListings.length > 0 && (
+        <section aria-labelledby="preview" className="mt-12 sm:mt-16">
+          <h2 id="preview" className="mb-6 font-serif text-3xl tracking-tight sm:text-4xl">Finds, not classifieds.</h2>
+          <ListingGrid listings={previewListings} columns="md:columns-3 lg:columns-5" />
+        </section>
+      )}
 
       <HowItWorks />
 

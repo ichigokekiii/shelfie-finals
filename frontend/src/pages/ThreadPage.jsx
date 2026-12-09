@@ -8,21 +8,14 @@ import MessageComposer from '../components/messages/MessageComposer'
 import MessageList from '../components/messages/MessageList'
 import ThreadHeader from '../components/messages/ThreadHeader'
 import Spinner from '../components/Spinner'
-import { sampleConversations, sampleMessages } from '../sample/messages'
 import NotFoundPage from './NotFoundPage'
 
 const pollEveryMs = 5000
 
-// The sample chat with its messages, until the server's answer replaces it.
-// Sample data in the inbox and thread is removed when the screens are connected to the API.
-function findSampleConversation(id) {
-  const conversation = sampleConversations.find((item) => String(item.id) === id)
-  return conversation ? { ...conversation, messages: sampleMessages[conversation.id] ?? [] } : null
-}
-
 function Thread({ id }) {
-  const [conversation, setConversation] = useState(() => findSampleConversation(id))
-  const [conversations, setConversations] = useState(sampleConversations)
+  const [conversation, setConversation] = useState(null)
+  // null until the list beside the chat arrives. If it fails, the chat still works without it.
+  const [conversations, setConversations] = useState(null)
   const [isMissing, setIsMissing] = useState(false)
   const [loadFailed, setLoadFailed] = useState(false)
   const [reloadCount, setReloadCount] = useState(0)
@@ -114,7 +107,7 @@ function Thread({ id }) {
         {/* The list sits beside the chat on wide screens only. */}
         <aside aria-label="Conversations" className="hidden md:block">
           <h2 className="mb-4 font-serif text-4xl tracking-tight">Messages</h2>
-          <ConversationList conversations={conversations} currentId={conversation.id} />
+          {conversations && <ConversationList conversations={conversations} currentId={conversation.id} />}
         </aside>
 
         <div className="min-w-0 md:border-l md:border-line md:pl-8">

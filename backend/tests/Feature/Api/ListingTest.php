@@ -77,6 +77,62 @@ it('hides a blocked seller\'s listing from the public', function () {
     $this->getJson("/api/listings/{$listing->id}")->assertNotFound();
 });
 
+// A sold listing stays visible to the member who bought it (or asked to), so the
+// "View listing" link in their thread or request keeps working.
+it('shows a sold listing to a buyer who has a conversation on it', function () {
+    $listing = Listing::factory()->create(['status' => 'sold']);
+    $buyer = User::factory()->create();
+    Conversation::factory()->create(['listing_id' => $listing->id, 'buyer_id' => $buyer->id]);
+
+    $this->actingAs($buyer, 'web')
+        ->getJson("/api/listings/{$listing->id}")
+        ->assertOk()
+        ->assertJsonPath('data.is_owner', false);
+});
+
+it('shows a sold listing to a buyer who has a purchase request on it', function () {
+    $listing = Listing::factory()->create(['status' => 'sold']);
+    $buyer = User::factory()->create();
+    PurchaseRequest::factory()->create(['listing_id' => $listing->id, 'buyer_id' => $buyer->id]);
+
+    $this->actingAs($buyer, 'web')
+        ->getJson("/api/listings/{$listing->id}")
+        ->assertOk();
+});
+
+it('hides a sold listing from a member who is only a buyer on another listing', function () {
+    $listing = Listing::factory()->create(['status' => 'sold']);
+    $other = User::factory()->create();
+    Conversation::factory()->create(['buyer_id' => $other->id]);
+    PurchaseRequest::factory()->create(['buyer_id' => $other->id]);
+
+    $this->actingAs($other, 'web')
+        ->getJson("/api/listings/{$listing->id}")->assertNotFound();
+});
+
+it('still hides a sold listing from a guest even when it has buyers', function () {
+    $listing = Listing::factory()->create(['status' => 'sold']);
+    Conversation::factory()->create(['listing_id' => $listing->id]);
+
+    $this->getJson("/api/listings/{$listing->id}")->assertNotFound();
+});
+
+it('keeps a hidden, deleted or blocked-seller listing from its buyer', function (string $case) {
+    $listing = Listing::factory()->create(['status' => 'sold']);
+    $buyer = User::factory()->create();
+    Conversation::factory()->create(['listing_id' => $listing->id, 'buyer_id' => $buyer->id]);
+    PurchaseRequest::factory()->create(['listing_id' => $listing->id, 'buyer_id' => $buyer->id]);
+
+    match ($case) {
+        'hidden' => $listing->forceFill(['is_hidden' => true])->save(),
+        'deleted' => $listing->delete(),
+        'blocked' => $listing->seller->forceFill(['blocked_at' => now()])->save(),
+    };
+
+    $this->actingAs($buyer, 'web')
+        ->getJson("/api/listings/{$listing->id}")->assertNotFound();
+})->with(['hidden', 'deleted', 'blocked']);
+
 it('answers 404 for a deleted listing', function () {
     $listing = Listing::factory()->create();
     $listing->delete();
@@ -252,4 +308,29 @@ it('answers 401 to a guest on update and delete', function () {
 
     $this->patchJson("/api/listings/{$listing->id}", ['title' => 'x'])->assertUnauthorized();
     $this->deleteJson("/api/listings/{$listing->id}")->assertUnauthorized();
+});
+
+it('tells only the owner whether a listing is hidden', function () {
+    $listing = Listing::factory()->create(['is_hidden' => true]);
+
+    $this->actingAs($listing->seller, 'web')
+        ->getJson("/api/listings/{$listing->id}")
+        ->assertOk()
+        ->assertJsonPath('data.is_hidden', true);
+});
+
+it('leaves is_hidden out for a guest', function () {
+    $listing = Listing::factory()->create();
+
+    $this->getJson("/api/listings/{$listing->id}")
+        ->assertOk()
+        ->assertJsonMissingPath('data.is_hidden');
+});
+
+it('shows is_hidden false to the owner of a visible listing', function () {
+    $listing = Listing::factory()->create();
+
+    $this->actingAs($listing->seller, 'web')
+        ->getJson("/api/listings/{$listing->id}")
+        ->assertJsonPath('data.is_hidden', false);
 });

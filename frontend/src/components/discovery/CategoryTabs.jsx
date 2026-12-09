@@ -1,8 +1,6 @@
-import { sampleCategories } from '../../sample/categories'
+function CategoryTabs({ categories, selected, onSelect }) {
+  const tabs = [{ id: 0, name: 'All', slug: 'all' }, ...categories]
 
-const tabs = [{ id: 0, name: 'All', slug: 'all' }, ...sampleCategories]
-
-function CategoryTabs({ selected, onSelect }) {
   return (
     // The negative margin pulls the tabs up to sit right under the header.
     <div className="relative -mt-10 border-b border-line">

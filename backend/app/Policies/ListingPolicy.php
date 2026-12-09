@@ -11,17 +11,38 @@ class ListingPolicy
 {
     // Anyone, even a guest (null), may see an available listing that is not hidden and
     // whose seller is not blocked (the same rule as Listing::visible()).
-    // Any other listing is only for its owner. Others get 404, so they cannot even tell
-    // that it exists.
+    // The owner may see their own listing in any state.
+    // A member who bought it (has a conversation or a purchase request on it) may also
+    // see it once it is sold, so their "View listing" link keeps working.
+    // Anyone else gets 404, so they cannot even tell that it exists.
     public function view(?User $user, Listing $listing): Response
     {
-        if ($listing->status === 'available' && ! $listing->is_hidden && ! $listing->seller->isBlocked()) {
+        $sellerIsBlocked = $listing->seller->isBlocked();
+
+        if ($listing->status === 'available' && ! $listing->is_hidden && ! $sellerIsBlocked) {
             return Response::allow();
         }
 
-        return $user !== null && $user->id === $listing->user_id
+        if ($user === null) {
+            return Response::denyAsNotFound();
+        }
+
+        if ($user->id === $listing->user_id) {
+            return Response::allow();
+        }
+
+        $soldAndPublic = $listing->status === 'sold' && ! $listing->is_hidden && ! $sellerIsBlocked;
+
+        return $soldAndPublic && $this->isBuyerOf($user, $listing)
             ? Response::allow()
             : Response::denyAsNotFound();
+    }
+
+    // True when the member started a conversation or sent a purchase request on the listing.
+    private function isBuyerOf(User $user, Listing $listing): bool
+    {
+        return $listing->conversations()->where('buyer_id', $user->id)->exists()
+            || $listing->purchaseRequests()->where('buyer_id', $user->id)->exists();
     }
 
     // Only the owner may change or delete a listing. Returning false gives a 403.

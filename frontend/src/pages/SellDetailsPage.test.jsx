@@ -1,11 +1,15 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { beforeAll, beforeEach, expect, it, vi } from 'vitest'
+import { getCategories } from '../api/categories'
 import { publishItems } from '../api/uploads'
+import { sampleCategories } from '../sample/categories'
+import { sampleUpload } from '../sample/upload'
 import SellDetailsPage from './SellDetailsPage'
 
 vi.mock('../auth/useAuth', () => ({ default: () => ({ user: { id: 4, name: 'Dee' } }) }))
 vi.mock('../api/uploads')
+vi.mock('../api/categories', () => ({ getCategories: vi.fn() }))
 
 beforeAll(() => {
   window.PointerEvent = class PointerEvent extends MouseEvent {}
@@ -13,6 +17,7 @@ beforeAll(() => {
 
 beforeEach(() => {
   vi.resetAllMocks()
+  getCategories.mockResolvedValue(sampleCategories)
   let count = 0
   vi.stubGlobal('crypto', { randomUUID: () => `key-${++count}` })
 })
@@ -22,9 +27,10 @@ function Probe() {
   return <pre data-testid="probe">{JSON.stringify(useLocation().state)}</pre>
 }
 
-function renderPage(state) {
-  return render(
-    <MemoryRouter initialEntries={[{ pathname: '/sell/details', state }]}>
+// Every test starts from the fixture upload unless it passes its own.
+async function renderPage(state) {
+  const view = render(
+    <MemoryRouter initialEntries={[{ pathname: '/sell/details', state: { upload: sampleUpload, ...state } }]}>
       <Routes>
         <Route path="/sell/details" element={<SellDetailsPage />} />
         <Route path="/sell" element={<Probe />} />
@@ -32,6 +38,9 @@ function renderPage(state) {
       </Routes>
     </MemoryRouter>,
   )
+  // The form appears once the categories have loaded.
+  await screen.findByRole('heading', { level: 2 })
+  return view
 }
 
 function fill(title, price) {
@@ -43,8 +52,8 @@ function fill(title, price) {
 
 const hand = { id: 'hand-1', label: 'Drawn by hand', source: 'manual', box: { x: 0.1, y: 0.1, width: 0.2, height: 0.2 } }
 
-it('keeps edits when moving between items', () => {
-  renderPage({ selectedIds: [20, 22] })
+it('keeps edits when moving between items', async () => {
+  await renderPage({ selectedIds: [20, 22] })
 
   expect(screen.getByRole('heading', { level: 1, name: 'New listing' })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Publish all' })).toBeEnabled()
@@ -57,8 +66,8 @@ it('keeps edits when moving between items', () => {
   expect(screen.getByLabelText('Title')).toHaveValue('Denim jacket')
 })
 
-it('adds the boxes drawn by hand after the found items', () => {
-  renderPage({ selectedIds: [22, 'hand-1'], drawn: [hand] })
+it('adds the boxes drawn by hand after the found items', async () => {
+  await renderPage({ selectedIds: [22, 'hand-1'], drawn: [hand] })
 
   expect(screen.getByRole('heading', { level: 2, name: 'Item 1 of 2: kettle' })).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Next item' }))
@@ -66,8 +75,8 @@ it('adds the boxes drawn by hand after the found items', () => {
   expect(screen.getByLabelText('Title')).toHaveValue('Drawn by hand')
 })
 
-it('sends the back button the ticks, drawn boxes, drafts and edited crops', () => {
-  renderPage({ selectedIds: [20], drawn: [hand], drafts: {} })
+it('sends the back button the ticks, drawn boxes, drafts and edited crops', async () => {
+  await renderPage({ selectedIds: [20], drawn: [hand], drafts: {} })
 
   fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Denim jacket' } })
   fireEvent.keyDown(screen.getByRole('application', { name: /crop box/i }), { key: 'ArrowRight' })
@@ -82,7 +91,7 @@ it('sends the back button the ticks, drawn boxes, drafts and edited crops', () =
 
 it('moves and resizes the crop box with the keyboard', async () => {
   publishItems.mockResolvedValue([{ id: 1, title: 'Jacket' }])
-  renderPage({ selectedIds: [20] })
+  await renderPage({ selectedIds: [20] })
   const crop = screen.getByRole('application', { name: /crop box/i })
 
   fireEvent.keyDown(crop, { key: 'ArrowDown' })
@@ -99,7 +108,7 @@ it('moves and resizes the crop box with the keyboard', async () => {
 
 it('drags the crop box with a pointer and clamps it to the photo', async () => {
   publishItems.mockResolvedValue([{ id: 1, title: 'Jacket' }])
-  renderPage({ selectedIds: [20] })
+  await renderPage({ selectedIds: [20] })
   const frame = screen.getByTestId('crop-frame')
   frame.getBoundingClientRect = () => ({ left: 0, top: 0, width: 400, height: 300 })
   const crop = screen.getByRole('application', { name: /crop box/i })
@@ -118,7 +127,7 @@ it('drags the crop box with a pointer and clamps it to the photo', async () => {
 
 it('resizes with the corner handle', async () => {
   publishItems.mockResolvedValue([{ id: 1, title: 'Jacket' }])
-  renderPage({ selectedIds: [20] })
+  await renderPage({ selectedIds: [20] })
   screen.getByTestId('crop-frame').getBoundingClientRect = () => ({ left: 0, top: 0, width: 400, height: 300 })
   const handle = screen.getByTestId('crop-handle')
 
@@ -137,7 +146,7 @@ it('resizes with the corner handle', async () => {
 
 it('publishes found items with candidate_id and hand-drawn items without it', async () => {
   publishItems.mockResolvedValue([{ id: 31, title: 'Kettle' }, { id: 32, title: 'Mug' }])
-  renderPage({ selectedIds: [22, 'hand-1'], drawn: [hand], upload: { id: 9, image_url: '/x.jpg', candidates: [
+  await renderPage({ selectedIds: [22, 'hand-1'], drawn: [hand], upload: { id: 9, image_url: '/x.jpg', candidates: [
     { id: 22, label: 'kettle', source: 'qwen', box: { x: 0.5, y: 0.4, width: 0.2, height: 0.3 } },
   ] } })
 
@@ -167,7 +176,7 @@ it('publishes found items with candidate_id and hand-drawn items without it', as
 it('sends one request when Publish all is clicked twice, and disables it while sending', async () => {
   let finish
   publishItems.mockReturnValue(new Promise((resolve) => (finish = resolve)))
-  renderPage({ selectedIds: [20] })
+  await renderPage({ selectedIds: [20] })
   fill('Jacket', '450')
 
   // Both clicks happen before React re-renders, so only the ref guard can stop the second one.
@@ -185,7 +194,7 @@ it('sends one request when Publish all is clicked twice, and disables it while s
 
 it('reuses the same key when a network failure is retried', async () => {
   publishItems.mockRejectedValueOnce(new Error('Network Error')).mockResolvedValueOnce([{ id: 1, title: 'Jacket' }])
-  renderPage({ selectedIds: [20] })
+  await renderPage({ selectedIds: [20] })
   fill('Jacket', '450')
 
   fireEvent.click(screen.getByRole('button', { name: 'Publish all' }))
@@ -201,7 +210,7 @@ it('shows a red badge on the item with a 422 and the message beside its field', 
   publishItems.mockRejectedValue({
     response: { status: 422, data: { errors: { 'items.1.price_centavos': ['The price must be at least 1.'], 'items.1.title': ['Enter a title.'] } } },
   })
-  renderPage({ selectedIds: [20, 22] })
+  await renderPage({ selectedIds: [20, 22] })
   fill('Jacket', '450')
   fireEvent.click(screen.getByRole('button', { name: 'Next item' }))
   fill('Kettle', '450')
@@ -227,7 +236,7 @@ it('gets a new key after a 422, because the details are about to change', async 
   publishItems
     .mockRejectedValueOnce({ response: { status: 422, data: { errors: { 'items.0.title': ['Enter a title.'] } } } })
     .mockResolvedValueOnce([{ id: 1, title: 'Jacket' }])
-  renderPage({ selectedIds: [20] })
+  await renderPage({ selectedIds: [20] })
   fill('Jacket', '450')
 
   fireEvent.click(screen.getByRole('button', { name: 'Publish all' }))
@@ -240,7 +249,7 @@ it('gets a new key after a 422, because the details are about to change', async 
 
 it('shows the Published screen with links to the new listings', async () => {
   publishItems.mockResolvedValue([{ id: 31, title: 'Kettle' }, { id: 32, title: 'Mug' }])
-  renderPage({ selectedIds: [20] })
+  await renderPage({ selectedIds: [20] })
   fill('Kettle', '450')
 
   fireEvent.click(screen.getByRole('button', { name: 'Publish all' }))
@@ -258,7 +267,7 @@ it('shows box, candidate and whole-item errors on the item instead of only a bad
       data: { errors: { 'items.0.box.x': ['The box must stay inside the photo.'], 'items.0.candidate_id': ['That item is not in this photo.'] } },
     },
   })
-  renderPage({ selectedIds: [20] })
+  await renderPage({ selectedIds: [20] })
   fill('Jacket', '450')
 
   fireEvent.click(screen.getByRole('button', { name: 'Publish all' }))
@@ -271,10 +280,64 @@ it('shows an error that belongs to no item in the page message', async () => {
   publishItems.mockRejectedValue({
     response: { status: 422, data: { errors: { items: ['Pick at least one item.'] } } },
   })
-  renderPage({ selectedIds: [20] })
+  await renderPage({ selectedIds: [20] })
   fill('Jacket', '450')
 
   fireEvent.click(screen.getByRole('button', { name: 'Publish all' }))
 
   expect(await screen.findByRole('alert')).toHaveTextContent('Pick at least one item.')
+})
+
+it('shows the real categories in the dropdown and sends the chosen id', async () => {
+  await renderPage({ selectedIds: [20] })
+
+  expect(getCategories).toHaveBeenCalled()
+  expect(screen.getByRole('option', { name: 'Books' })).toHaveValue('2')
+})
+
+it('shows the no-items state when opened without a photo from step 1', () => {
+  render(
+    <MemoryRouter initialEntries={['/sell/details']}>
+      <SellDetailsPage />
+    </MemoryRouter>,
+  )
+
+  expect(screen.getByRole('heading', { level: 1, name: 'No items picked' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Back to the photo' })).toHaveAttribute('href', '/sell')
+})
+
+it('shows an error with Retry when the categories cannot be loaded', async () => {
+  getCategories.mockRejectedValueOnce(new Error('Network Error'))
+  render(
+    <MemoryRouter initialEntries={[{ pathname: '/sell/details', state: { upload: sampleUpload, selectedIds: [20] } }]}>
+      <SellDetailsPage />
+    </MemoryRouter>,
+  )
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('could not load the categories')
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+
+  expect(await screen.findByLabelText('Title')).toBeInTheDocument()
+})
+
+it('tells the seller when the photo was already published (409)', async () => {
+  publishItems.mockRejectedValue({ response: { status: 409, data: { message: 'This photo was already published.' } } })
+  await renderPage({ selectedIds: [20] })
+  fill('Jacket', '450')
+
+  fireEvent.click(screen.getByRole('button', { name: 'Publish all' }))
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('already published')
+})
+
+it('sends a number for candidate_id even when the server already holds a manual box', async () => {
+  publishItems.mockResolvedValue([{ id: 1, title: 'Mug' }])
+  const saved = { id: 40, label: 'Mug', source: 'manual', box: { x: 0.1, y: 0.1, width: 0.2, height: 0.2 } }
+  await renderPage({ selectedIds: [40], upload: { id: 9, image_url: '/x.jpg', candidates: [saved] } })
+  fill('Mug', '90')
+
+  fireEvent.click(screen.getByRole('button', { name: 'Publish all' }))
+
+  await waitFor(() => expect(publishItems).toHaveBeenCalled())
+  expect(publishItems.mock.calls[0][1][0].candidate_id).toBe(40)
 })

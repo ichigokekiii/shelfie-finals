@@ -32,22 +32,13 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-it('goes from the upload area to the item checklist with the sample photo', () => {
+it('starts with the upload area and no sample or demo shortcuts', () => {
   renderPage()
 
   expect(screen.getByRole('heading', { level: 1, name: 'Sell an item' })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Choose a photo' })).toBeEnabled()
   expect(screen.getByRole('link', { name: 'Add a single item by hand' })).toHaveAttribute('href', '/listings/new')
-
-  fireEvent.click(screen.getByRole('button', { name: 'Try it with the sample photo' }))
-
-  expect(screen.getByRole('heading', { level: 1, name: 'New listing' })).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'Add a box by hand' })).toBeEnabled()
-  fireEvent.click(screen.getByRole('button', { name: 'Clear' }))
-  expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled()
-  fireEvent.click(screen.getByRole('checkbox', { name: 'kettle' }))
-  expect(screen.getByRole('button', { name: 'Item 3: kettle' })).toHaveAttribute('aria-pressed', 'true')
-  expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled()
+  expect(screen.queryByRole('button', { name: /sample photo/i })).not.toBeInTheDocument()
 })
 
 it('rejects a file that is not a JPEG or PNG without sending anything', () => {
@@ -173,9 +164,46 @@ it('resumes an unfinished upload from the address', async () => {
   expect(getUpload).toHaveBeenCalledWith('9')
 })
 
-it('keeps the demo addresses working', () => {
+it('ignores the old ?state= demo address', () => {
   renderPage('/sell?state=nothing')
-  expect(screen.getByRole('heading', { level: 1, name: 'No items found' })).toBeInTheDocument()
+
+  expect(screen.getByRole('button', { name: 'Choose a photo' })).toBeInTheDocument()
+})
+
+it('shows the photo from the upload image_url with its outlines', async () => {
+  getUpload.mockResolvedValue(detected)
+
+  renderPage('/sell?upload=9')
+
+  const photo = await screen.findByRole('img', { name: /your photo/i })
+  expect(photo).toHaveAttribute('src', detected.image_url)
+})
+
+it('detects again when the resumed upload was never detected', async () => {
+  getUpload.mockResolvedValue({ ...detected, status: 'uploaded', candidates: [] })
+  detectItems.mockResolvedValue(detected)
+
+  renderPage('/sell?upload=9')
+
+  await waitFor(() => expect(screen.getByText('4 of 4 selected')).toBeInTheDocument())
+  expect(detectItems).toHaveBeenCalledWith(9)
+})
+
+it('shows the failed state for a resumed upload whose detection failed', async () => {
+  getUpload.mockResolvedValue({ ...detected, status: 'detection_failed', candidates: [] })
+
+  renderPage('/sell?upload=9')
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('could not look through your photo')
+})
+
+it('asks for a new photo when the resumed upload cannot be opened or is published', async () => {
+  getUpload.mockRejectedValue({ response: { status: 403 } })
+
+  renderPage('/sell?upload=9')
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('could not open that photo')
+  expect(screen.getByRole('button', { name: 'Choose a photo' })).toBeInTheDocument()
 })
 
 it('restores ticks, drawn boxes and drafts when coming back from step 2', () => {

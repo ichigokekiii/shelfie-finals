@@ -22,8 +22,9 @@ function MyListings({ listings: firstListings }) {
     setBusyId(listing.id)
     setError('')
     try {
-      await markListingSold(listing.id)
-      setListings((current) => current.map((item) => (item.id === listing.id ? { ...item, status: 'sold' } : item)))
+      const updated = await markListingSold(listing.id)
+      // Show what the server answered, so the screen matches the database.
+      setListings((current) => current.map((item) => (item.id === listing.id ? { ...item, ...updated } : item)))
     } catch {
       setError("Could not mark it as sold. Please try again.")
     } finally {
@@ -53,11 +54,14 @@ function MyListings({ listings: firstListings }) {
         {listings.map((listing) => (
           <li key={listing.id}>
             <Card listing={listing} />
+            {listing.is_hidden && (
+              <p className="mt-1 inline-block rounded bg-line px-2 py-0.5 text-sm font-semibold">Hidden by admin</p>
+            )}
             <div className="flex flex-wrap items-center gap-x-6">
               <Link to={`/listings/${listing.id}/edit`} aria-label={`Edit ${listing.title}`} className={textLink}>
                 Edit
               </Link>
-              {listing.status === 'available' && (
+              {listing.status === 'available' && !listing.is_hidden && (
                 <Button
                   variant="secondary"
                   disabled={busyId === listing.id}

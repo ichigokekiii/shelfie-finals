@@ -50,3 +50,20 @@ export async function markListingSold(id) {
   const response = await api.post(`/listings/${id}`, formData, multipart)
   return response.data.data
 }
+
+// Reads. A list comes back as { data: [...], links, meta }, so the whole body is returned
+// and the screen can read meta.current_page and meta.last_page for "Load more".
+export async function getListings(params, page = 1) {
+  const response = await api.get('/listings', { params: { ...params, page } })
+  return response.data
+}
+
+export async function getListing(id) {
+  const response = await api.get(`/listings/${id}`)
+  return response.data.data
+}
+
+export async function getMyListings(page = 1) {
+  const response = await api.get('/me/listings', { params: { page } })
+  return response.data
+}

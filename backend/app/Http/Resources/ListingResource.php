@@ -16,6 +16,7 @@ class ListingResource extends JsonResource
     {
         // Public routes have no auth middleware, so ask the Sanctum guard directly. Null for guests.
         $viewer = $request->user('sanctum');
+        $isOwner = $viewer !== null && $this->seller->is($viewer);
 
         return [
             'id' => $this->id,
@@ -30,7 +31,9 @@ class ListingResource extends JsonResource
                 'position' => $image->position,
             ]),
             'seller' => new PublicUserResource($this->seller),
-            'is_owner' => $viewer !== null && $this->seller->is($viewer),
+            'is_owner' => $isOwner,
+            // Only the owner can see a hidden listing, so only the owner is told.
+            'is_hidden' => $this->when($isOwner, fn () => (bool) $this->is_hidden),
             'is_saved' => $viewer !== null && $this->saves->contains('user_id', $viewer->id),
             'created_at' => $this->created_at->toIso8601ZuluString(),
         ];

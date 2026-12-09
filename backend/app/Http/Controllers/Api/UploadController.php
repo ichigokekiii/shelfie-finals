@@ -9,6 +9,7 @@ use App\Http\Resources\ListingResource;
 use App\Http\Resources\UploadResource;
 use App\Models\Listing;
 use App\Models\Upload;
+use App\Services\PhotoOrientation;
 use App\Services\QwenVision;
 use GdImage;
 use Illuminate\Http\Request;
@@ -16,7 +17,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use RuntimeException;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 // Lane A owns this file. See handoff/API-CONTRACT.md.
@@ -56,6 +57,9 @@ class UploadController extends Controller
     {
         Gate::forUser($request->user())->authorize('update', $upload);
 
+        // A published upload is finished. Never overwrite its status.
+        abort_if($upload->status === 'published', 409, 'This photo was already published.');
+
         // QwenVision reads a file path, and the photo may live in Supabase,
         // so copy it to a temporary file first.
         $tempPath = tempnam(sys_get_temp_dir(), 'shelfie-');
@@ -63,8 +67,8 @@ class UploadController extends Controller
         try {
             file_put_contents($tempPath, Storage::disk('uploads')->get($upload->path));
             $items = app(QwenVision::class)->detect($tempPath);
-        } catch (RuntimeException $problem) {
-            // Qwen failed or timed out. Hand-drawn boxes are kept, so the seller can still publish.
+        } catch (Throwable $problem) {
+            // Qwen or the storage failed or timed out. Hand-drawn boxes are kept, so the seller can still publish.
             report($problem);
             $upload->update(['status' => 'detection_failed']);
 
@@ -75,6 +79,10 @@ class UploadController extends Controller
         }
 
         DB::transaction(function () use ($upload, $items) {
+            // Lock the row, so a publish that finishes at the same moment is not overwritten.
+            $locked = Upload::whereKey($upload->id)->lockForUpdate()->first();
+            abort_if($locked->status === 'published', 409, 'This photo was already published.');
+
             // A new run replaces Qwen's old suggestions but keeps boxes the seller drew.
             $upload->candidates()->where('source', 'qwen')->delete();
 
@@ -103,34 +111,64 @@ class UploadController extends Controller
         // The same request again (for example a retry after a lost connection):
         // return the listings it made, and create nothing.
         if ($upload->publish_key === $key) {
-            return ListingResource::collection($this->publishedListings($upload, $request->user()->id));
+            return $this->replay($upload, $request->user()->id);
         }
 
         if ($upload->status === 'published') {
             abort(409, 'This photo was already published.');
         }
 
-        if (Upload::where('publish_key', $key)->exists()) {
+        if (Upload::where('publish_key', $key)->where('id', '!=', $upload->id)->exists()) {
             abort(409, 'This Idempotency-Key was already used for another photo.');
         }
 
-        $photo = imagecreatefromstring(Storage::disk('uploads')->get($upload->path));
+        $bytes = Storage::disk('uploads')->get($upload->path);
+        // The @ hides GD's warning about bytes that are not an image. We answer 422 instead.
+        $photo = @imagecreatefromstring($bytes);
         abort_if($photo === false, 422, 'The photo could not be read.');
 
+        // Boxes are drawn on the upright photo, so turn a sideways phone photo upright first.
+        $photo = PhotoOrientation::apply($photo, PhotoOrientation::read($bytes));
+
         $items = $request->validated('items');
+
+        // Check every box before anything is saved, so a bad box never leaves crops behind.
+        $pixelBoxes = [];
+        foreach ($items as $index => $item) {
+            $pixelBoxes[$index] = $this->pixelBox($photo, $item['box']);
+
+            if ($pixelBoxes[$index] === null) {
+                throw ValidationException::withMessages(["items.$index.box" => 'The box is too small to crop.']);
+            }
+        }
+
         $cropPaths = [];
+        $replayed = false;
 
         try {
             // Save one cropped photo per item. They go on the public "supabase" disk.
             foreach ($items as $index => $item) {
+                $jpeg = $this->cropToJpeg($photo, $pixelBoxes[$index]);
+
+                if ($jpeg === null) {
+                    throw ValidationException::withMessages(["items.$index.box" => 'The box could not be cropped.']);
+                }
+
                 $cropPaths[$index] = 'listings/'.Str::uuid().'.jpg';
-                Storage::disk('supabase')->put($cropPaths[$index], $this->cropToJpeg($photo, $item['box']));
+                Storage::disk('supabase')->put($cropPaths[$index], $jpeg);
             }
 
-            DB::transaction(function () use ($request, $upload, $items, $cropPaths, $key) {
+            DB::transaction(function () use ($request, $upload, $items, $cropPaths, $key, &$replayed) {
                 // Lock the upload row, so two requests at the same moment cannot both publish it.
                 $locked = Upload::whereKey($upload->id)->lockForUpdate()->first();
-                abort_if($locked->status === 'published', 409, 'This photo was already published.');
+
+                if ($locked->status === 'published') {
+                    // The same key means a twin request just finished: replay it. Another key is a conflict.
+                    abort_unless($locked->publish_key === $key, 409, 'This photo was already published.');
+                    $replayed = true;
+
+                    return;
+                }
 
                 foreach ($items as $index => $item) {
                     // A box drawn by hand is kept as a "manual" candidate.
@@ -168,28 +206,58 @@ class UploadController extends Controller
             throw $problem;
         }
 
+        if ($replayed) {
+            // The twin request already made the listings. Drop the crops this one saved.
+            Storage::disk('supabase')->delete(array_values($cropPaths));
+
+            return $this->replay($upload, $request->user()->id);
+        }
+
         return ListingResource::collection($this->publishedListings($upload, $request->user()->id))
             ->response()
             ->setStatusCode(201);
     }
 
-    // Cuts one box out of the photo and returns it as JPEG bytes.
-    // The box is in fractions (0 to 1), so multiply by the photo's size in pixels.
-    private function cropToJpeg(GdImage $photo, array $box): string
+    // The listings an earlier identical request made, with 200 instead of 201.
+    private function replay(Upload $upload, int $viewerId)
+    {
+        return ListingResource::collection($this->publishedListings($upload, $viewerId));
+    }
+
+    // Turns a box in fractions (0 to 1) into whole pixels, never past the photo's edge.
+    // Returns null when the box has no pixels left after rounding.
+    private function pixelBox(GdImage $photo, array $box): ?array
     {
         $photoWidth = imagesx($photo);
         $photoHeight = imagesy($photo);
 
-        $x = (int) round($box['x'] * $photoWidth);
-        $y = (int) round($box['y'] * $photoHeight);
-        // At least 1 pixel, and never past the photo's edge.
-        $width = max(1, min((int) round($box['width'] * $photoWidth), $photoWidth - $x));
-        $height = max(1, min((int) round($box['height'] * $photoHeight), $photoHeight - $y));
+        $x = min((int) round($box['x'] * $photoWidth), $photoWidth - 1);
+        $y = min((int) round($box['y'] * $photoHeight), $photoHeight - 1);
+        $width = min((int) round($box['width'] * $photoWidth), $photoWidth - $x);
+        $height = min((int) round($box['height'] * $photoHeight), $photoHeight - $y);
 
-        $crop = imagecrop($photo, ['x' => $x, 'y' => $y, 'width' => $width, 'height' => $height]);
+        if ($width < 1 || $height < 1) {
+            return null;
+        }
+
+        return ['x' => $x, 'y' => $y, 'width' => $width, 'height' => $height];
+    }
+
+    // Copies one pixel box onto a white canvas and returns JPEG bytes.
+    // JPEG has no transparency, so a PNG's see-through parts become white, not black.
+    private function cropToJpeg(GdImage $photo, array $pixels): ?string
+    {
+        $canvas = imagecreatetruecolor($pixels['width'], $pixels['height']);
+
+        if ($canvas === false) {
+            return null;
+        }
+
+        imagefill($canvas, 0, 0, imagecolorallocate($canvas, 255, 255, 255));
+        imagecopy($canvas, $photo, 0, 0, $pixels['x'], $pixels['y'], $pixels['width'], $pixels['height']);
 
         ob_start();
-        imagejpeg($crop, null, 85);
+        imagejpeg($canvas, null, 85);
 
         return ob_get_clean();
     }

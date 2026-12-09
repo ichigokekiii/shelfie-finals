@@ -5,7 +5,9 @@ use App\Models\DetectionCandidate;
 use App\Models\Listing;
 use App\Models\Upload;
 use App\Models\User;
+use App\Services\PhotoOrientation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 uses(RefreshDatabase::class);
@@ -139,6 +141,21 @@ it('answers 401 to a guest', function () {
     publish($this, $upload, [publishItem()])->assertUnauthorized();
 });
 
+it('words item errors with friendly names and the item number', function () {
+    $upload = uploadWithRealPhoto();
+
+    $response = publish($this->actingAs($upload->user, 'web'), $upload, [
+        publishItem(),
+        publishItem(['description' => '', 'price_centavos' => '', 'condition' => 'broken']),
+    ])->assertUnprocessable();
+
+    expect($response->json('errors'))
+        ->toHaveKey('items.1.description')
+        ->and($response->json('errors')['items.1.description'][0])->toBe('The item 2 description is required.')
+        ->and($response->json('errors')['items.1.price_centavos'][0])->toBe('The item 2 price is required.')
+        ->and($response->json('errors')['items.1.condition'][0])->toBe('The selected item 2 condition is invalid.');
+});
+
 it('rejects bad items with 422 using dotted names and saves nothing', function (array $changes, string $field) {
     $upload = uploadWithRealPhoto();
 
@@ -177,4 +194,155 @@ it('rejects an empty item list and a missing key', function () {
     publish($this, $upload, [publishItem()], null)->assertUnprocessable()->assertJsonValidationErrors('idempotency_key');
 
     expect(Listing::count())->toBe(0);
+});
+
+// A JPEG of the given colours with an EXIF Orientation tag, as phones save a rotated shot.
+function jpegWithOrientation(int $orientation): string
+{
+    $image = imagecreatetruecolor(200, 100);
+    imagefilledrectangle($image, 0, 0, 99, 99, imagecolorallocate($image, 255, 0, 0));
+    imagefilledrectangle($image, 100, 0, 199, 99, imagecolorallocate($image, 0, 0, 255));
+    ob_start();
+    imagejpeg($image, null, 100);
+    $jpeg = ob_get_clean();
+
+    // APP1 segment: "Exif", then a tiny big-endian TIFF with one Orientation entry.
+    $tiff = "MM\x00\x2A\x00\x00\x00\x08"."\x00\x01"."\x01\x12\x00\x03\x00\x00\x00\x01".pack('n', $orientation)."\x00\x00"."\x00\x00\x00\x00";
+    $segment = "Exif\x00\x00".$tiff;
+
+    return substr($jpeg, 0, 2)."\xFF\xE1".pack('n', strlen($segment) + 2).$segment.substr($jpeg, 2);
+}
+
+function centreColour(string $bytes): array
+{
+    $crop = imagecreatefromstring($bytes);
+
+    return [imagesx($crop), imagesy($crop), imagecolorsforindex($crop, imagecolorat($crop, intdiv(imagesx($crop), 2), intdiv(imagesy($crop), 2)))];
+}
+
+it('crops the upright photo when the JPEG has an EXIF orientation', function () {
+    if (! function_exists('exif_read_data')) {
+        $this->markTestSkipped('The exif extension is not installed.');
+    }
+
+    $upload = uploadWithRealPhoto();
+    // Orientation 6: stored sideways, shown rotated 90 degrees clockwise, so red ends up on top.
+    Storage::disk('uploads')->put($upload->path, jpegWithOrientation(6));
+
+    publish($this->actingAs($upload->user, 'web'), $upload, [
+        publishItem(['title' => 'Top', 'box' => ['x' => 0, 'y' => 0, 'width' => 1, 'height' => 0.5]]),
+        publishItem(['title' => 'Bottom', 'box' => ['x' => 0, 'y' => 0.5, 'width' => 1, 'height' => 0.5]]),
+    ])->assertCreated();
+
+    foreach (['Top' => 255, 'Bottom' => 0] as $title => $red) {
+        $listing = Listing::where('title', $title)->sole();
+        [$width, $height, $colour] = centreColour(Storage::disk('supabase')->get($listing->images()->sole()->path));
+
+        // The upright photo is 100 wide and 200 tall, so each half is 100 x 100.
+        expect([$width, $height])->toBe([100, 100])
+            ->and(abs($colour['red'] - $red))->toBeLessThan(40);
+    }
+});
+
+it('turns each EXIF orientation upright', function (int $orientation, int $width, int $height, array $topLeft) {
+    $photo = imagecreatetruecolor(4, 2);
+    // Top-left pixel red, the rest black.
+    imagefilledrectangle($photo, 0, 0, 3, 1, imagecolorallocate($photo, 0, 0, 0));
+    imagesetpixel($photo, 0, 0, imagecolorallocate($photo, 255, 0, 0));
+
+    $upright = PhotoOrientation::apply($photo, $orientation);
+
+    // Where the red marker lands tells us the transform is right.
+    $red = null;
+    foreach (range(0, imagesy($upright) - 1) as $y) {
+        foreach (range(0, imagesx($upright) - 1) as $x) {
+            if ((imagecolorat($upright, $x, $y) >> 16 & 255) > 200) {
+                $red = [$x, $y];
+            }
+        }
+    }
+
+    expect([imagesx($upright), imagesy($upright)])->toBe([$width, $height])
+        ->and($red)->toBe($topLeft);
+})->with([
+    'normal' => [1, 4, 2, [0, 0]],
+    'mirrored' => [2, 4, 2, [3, 0]],
+    'upside down' => [3, 4, 2, [3, 1]],
+    'flipped vertically' => [4, 4, 2, [0, 1]],
+    'transposed' => [5, 2, 4, [0, 0]],
+    'clockwise' => [6, 2, 4, [1, 0]],
+    'transversed' => [7, 2, 4, [1, 3]],
+    'counter-clockwise' => [8, 2, 4, [0, 3]],
+]);
+
+it('flattens a transparent PNG onto white when it makes the JPEG crop', function () {
+    $image = imagecreatetruecolor(200, 100);
+    imagealphablending($image, false);
+    imagesavealpha($image, true);
+    imagefill($image, 0, 0, imagecolorallocatealpha($image, 0, 0, 0, 127));
+    ob_start();
+    imagepng($image);
+    $upload = uploadWithRealPhoto();
+    Storage::disk('uploads')->put($upload->path, ob_get_clean());
+
+    publish($this->actingAs($upload->user, 'web'), $upload, [publishItem()])->assertCreated();
+
+    [, , $colour] = centreColour(Storage::disk('supabase')->get(Listing::sole()->images()->sole()->path));
+
+    expect($colour['red'])->toBeGreaterThan(240)->and($colour['green'])->toBeGreaterThan(240)->and($colour['blue'])->toBeGreaterThan(240);
+});
+
+it('replays with 200 when another request published with the same key during this one', function () {
+    $upload = uploadWithRealPhoto();
+    $this->actingAs($upload->user, 'web');
+    $first = publish($this, $upload, [publishItem()], 'key-1')->assertCreated();
+
+    // Make this request look like it started before the first one finished.
+    DB::table('uploads')->where('id', $upload->id)->update(['status' => 'detected', 'publish_key' => null]);
+    $raced = false;
+    DB::beforeExecuting(function (string $sql) use ($upload, &$raced) {
+        if (! $raced && str_contains($sql, 'from "uploads" where "publish_key"')) {
+            $raced = true;
+            DB::table('uploads')->where('id', $upload->id)->update(['status' => 'published', 'publish_key' => 'key-1']);
+        }
+    });
+
+    publish($this, $upload, [publishItem()], 'key-1')
+        ->assertOk()
+        ->assertJsonPath('data.0.id', $first->json('data.0.id'));
+
+    expect(Listing::count())->toBe(1)->and(Storage::disk('supabase')->allFiles())->toHaveCount(1);
+});
+
+it('rejects the same candidate twice', function () {
+    $upload = uploadWithRealPhoto();
+    $candidate = DetectionCandidate::factory()->for($upload)->create();
+
+    publish($this->actingAs($upload->user, 'web'), $upload, [
+        publishItem(['candidate_id' => $candidate->id]),
+        publishItem(['candidate_id' => $candidate->id]),
+    ])->assertUnprocessable()->assertJsonValidationErrors('items.1.candidate_id');
+
+    expect(Listing::count())->toBe(0);
+});
+
+it('rejects a box that rounds to no pixels with 422 and saves nothing', function () {
+    $upload = uploadWithRealPhoto();
+
+    // 0.001 of 200 pixels is 0.2, which rounds to 0.
+    publish($this->actingAs($upload->user, 'web'), $upload, [
+        publishItem(),
+        publishItem(['box' => ['x' => 0.1, 'y' => 0, 'width' => 0.001, 'height' => 1]]),
+    ])->assertUnprocessable()->assertJsonValidationErrors('items.1.box');
+
+    expect(Listing::count())->toBe(0)
+        ->and(Storage::disk('supabase')->allFiles())->toBe('' === '' ? [] : [])
+        ->and($upload->fresh()->status)->toBe('detected');
+});
+
+it('answers 422 when the stored photo is not an image', function () {
+    $upload = uploadWithRealPhoto();
+    Storage::disk('uploads')->put($upload->path, 'not an image');
+
+    publish($this->actingAs($upload->user, 'web'), $upload, [publishItem()])->assertUnprocessable();
 });

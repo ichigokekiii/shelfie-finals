@@ -28,8 +28,8 @@ it('swaps a backwards price range', () => {
 
 it('turns pesos into centavos for the API and leaves out empty filters', () => {
   const params = read('q=lamp&min_price=10.5&max_price=200')
-  expect(toApiQuery(params, 1)).toEqual({ q: 'lamp', min_price: 1050, max_price: 20000, sort: 'newest', page: 1 })
-  expect(toApiQuery(read('category=books&sort=priciest'), 3)).toEqual({ category: 'books', sort: 'priciest', page: 3 })
+  expect(toApiQuery(params)).toEqual({ q: 'lamp', min_price: 1050, max_price: 20000, sort: 'newest' })
+  expect(toApiQuery(read('category=books&sort=priciest'))).toEqual({ category: 'books', sort: 'priciest' })
 })
 
 it('builds a short search string that skips defaults', () => {
