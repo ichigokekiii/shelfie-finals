@@ -1,7 +1,8 @@
 import { render, screen } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { expect, it, vi } from 'vitest'
 import AuthContext from '../auth/AuthContext'
+import useAuth from '../auth/useAuth'
 import LoginPage from '../pages/LoginPage'
 import ProtectedRoute from './ProtectedRoute'
 import SessionExpiredRedirect from './SessionExpiredRedirect'
@@ -47,11 +48,26 @@ it('does not show the message to a guest who was never signed in', () => {
   expect(screen.getByRole('button', { name: 'Log in' })).toBeInTheDocument()
 })
 
-it('keeps the message on screen after the router state is cleared', () => {
-  renderAt('/listings/5', { sessionExpired: true })
+it('keeps the message on screen but clears it from the router state', () => {
+  function ShowState() {
+    return <p data-testid="router-state">{String(useLocation().state?.sessionExpired)}</p>
+  }
+  const value = { user: null, isLoading: false, login: vi.fn(), clearSessionExpired: vi.fn(), sessionExpired: true }
+  render(
+    <AuthContext.Provider value={value}>
+      <MemoryRouter initialEntries={['/listings/5']}>
+        <SessionExpiredRedirect />
+        <ShowState />
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/listings/5" element={<h1>Listing page</h1>} />
+        </Routes>
+      </MemoryRouter>
+    </AuthContext.Provider>,
+  )
 
   expect(screen.getByRole('alert')).toHaveTextContent('Your session expired')
-  expect(window.history.state?.usr?.sessionExpired).not.toBe(true)
+  expect(screen.getByTestId('router-state')).toHaveTextContent('undefined')
 })
 
 it('goes through a full cycle with the real provider and flag', async () => {
@@ -73,6 +89,8 @@ it('goes through a full cycle with the real provider and flag', async () => {
   }
 
   function Probe() {
+    const { user } = useAuth()
+    if (!user) return <p>Checking account</p>
     return <button onClick={() => api.get('/me/saves').catch(() => {})}>Load saves</button>
   }
   function Wrapper() {

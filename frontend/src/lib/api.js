@@ -14,9 +14,9 @@ export function setUnauthorizedHandler(handler) {
   unauthorizedHandler = handler
 }
 
-// These calls expect a 401 when nobody is signed in or the password is wrong,
+// These calls expect a 401 when nobody is signed in, the password is wrong or the session already ended,
 // so they must not trigger the sign-out (that would loop on the login page).
-const pathsThatMayReturn401 = ['/user', '/login', '/register']
+const pathsThatMayReturn401 = ['/user', '/login', '/register', '/logout']
 
 api.interceptors.response.use(
   (response) => response,

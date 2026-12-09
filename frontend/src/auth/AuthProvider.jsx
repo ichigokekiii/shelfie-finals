@@ -9,6 +9,8 @@ export default function AuthProvider({ children }) {
   const [sessionExpired, setSessionExpired] = useState(false)
   const restoration = useRef(null)
   const userRef = useRef(null)
+  // Created once, so an effect that depends on it does not re-run on every render.
+  const clearSessionExpired = useRef(() => setSessionExpired(false)).current
 
   useEffect(() => {
     const controller = new AbortController()
@@ -95,7 +97,7 @@ export default function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, isLoading, sessionExpired, clearSessionExpired: () => setSessionExpired(false), login, register, logout, updateUser }}>
+    <AuthContext.Provider value={{ user, isLoading, sessionExpired, clearSessionExpired, login, register, logout, updateUser }}>
       {children}
     </AuthContext.Provider>
   )

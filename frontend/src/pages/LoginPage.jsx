@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Navigate, useLocation } from 'react-router'
+import { useEffect, useState } from 'react'
+import { Navigate, useLocation, useNavigate } from 'react-router'
 import useAuth from '../auth/useAuth'
 import AuthLayout from '../components/AuthLayout'
 import TextField from '../components/TextField'
@@ -8,11 +8,21 @@ import readServerErrors from '../lib/readServerErrors'
 export default function LoginPage() {
   const { user, isLoading, login } = useAuth()
   const { state } = useLocation()
+  const navigate = useNavigate()
+  // Read the message once, so it can be removed from the router state below.
+  const [sessionExpired] = useState(Boolean(state?.sessionExpired))
   const [fields, setFields] = useState({ email: '', password: '' })
   const [fieldErrors, setFieldErrors] = useState({})
   const [formError, setFormError] = useState('')
   const [submission, setSubmission] = useState('idle')
   const isSubmitting = submission === 'pending'
+
+  // Router state survives a reload, so drop the flag (keeping "from") to stop the message coming back.
+  useEffect(() => {
+    if (state?.sessionExpired) {
+      navigate('/login', { replace: true, state: { from: state.from } })
+    }
+  }, [state, navigate])
 
   function handleChange(event) {
     const { name, value } = event.target
@@ -74,7 +84,7 @@ export default function LoginPage() {
               onChange={handleChange}
               error={fieldErrors.password}
             />
-            {!formError && state?.sessionExpired && (
+            {!formError && sessionExpired && (
               <p role="alert" className="text-sm text-red-800">Your session expired. Please sign in again.</p>
             )}
             {formError && <p role="alert" className="text-sm text-red-800">{formError}</p>}

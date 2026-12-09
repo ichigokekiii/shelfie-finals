@@ -7,10 +7,11 @@ function SessionExpiredRedirect() {
   const { sessionExpired, clearSessionExpired } = useAuth()
   const location = useLocation()
 
-  // The message travels in the router state, so the flag can be cleared right away.
+  // Clear the flag only after reaching /login. React Router changes pages a moment later, so
+  // clearing it sooner lets ProtectedRoute redirect again without the message.
   useEffect(() => {
-    if (sessionExpired) clearSessionExpired()
-  }, [sessionExpired, clearSessionExpired])
+    if (sessionExpired && location.pathname === '/login') clearSessionExpired()
+  }, [sessionExpired, location.pathname, clearSessionExpired])
 
   if (!sessionExpired || location.pathname === '/login') return null
 
