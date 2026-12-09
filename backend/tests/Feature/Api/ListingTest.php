@@ -334,3 +334,17 @@ it('shows is_hidden false to the owner of a visible listing', function () {
         ->getJson("/api/listings/{$listing->id}")
         ->assertJsonPath('data.is_hidden', false);
 });
+
+it('gives a friendly message when the price is too high', function () {
+    $listing = Listing::factory()->create();
+
+    $this->actingAs($listing->seller, 'web')
+        ->patchJson("/api/listings/{$listing->id}", ['price_centavos' => 2147483648])
+        ->assertUnprocessable()
+        ->assertJsonPath('errors.price_centavos.0', 'Price is too high.');
+
+    $this->actingAs($listing->seller, 'web')
+        ->postJson('/api/listings', ['price_centavos' => 2147483648])
+        ->assertUnprocessable()
+        ->assertJsonPath('errors.price_centavos.0', 'Price is too high.');
+});

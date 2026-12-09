@@ -151,6 +151,22 @@ it('says the item is no longer available on a 409', async () => {
   expect(screen.getByRole('button', { name: "Accept Ben's request" })).toBeEnabled()
 })
 
+it('reloads the requests after a 409, so stale Waiting requests show their real status', async () => {
+  const [ben, carla] = [samplePurchaseRequests.incoming[0], samplePurchaseRequests.incoming[1]]
+  const waiting = { incoming: [ben, { ...carla, status: 'pending' }], outgoing: [] }
+  const current = { incoming: [{ ...ben, status: 'declined' }, { ...carla, status: 'accepted' }], outgoing: [] }
+  getMyPurchaseRequests.mockResolvedValueOnce(waiting).mockResolvedValue(current)
+  updatePurchaseRequest.mockRejectedValue({ response: { status: 409 } })
+  renderAt('/me/requests')
+
+  fireEvent.click(await screen.findByRole('button', { name: "Accept Ben's request" }))
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('This item is no longer available')
+  await waitFor(() => expect(screen.queryByRole('button', { name: /^Accept / })).not.toBeInTheDocument())
+  expect(screen.getByText(/Declined/)).toBeInTheDocument()
+  expect(screen.getByText(/Accepted/)).toBeInTheDocument()
+})
+
 it('shows the email on the about tab', () => {
   renderAt('/me/about')
 

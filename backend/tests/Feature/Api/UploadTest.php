@@ -139,3 +139,20 @@ it('answers 429 after 20 uploads in a minute', function () {
         ->assertStatus(429)
         ->assertJsonStructure(['message']);
 });
+
+it('rejects a photo with huge pixel dimensions', function () {
+    $response = postPhoto($this->actingAs(User::factory()->create(), 'web'), UploadedFile::fake()->image('big.jpg', 8001, 100))
+        ->assertUnprocessable();
+
+    expect($response->json('errors.photo.0'))->toBe('The photo is too large in pixels. Use one up to 8000 by 8000.');
+    expect(Upload::count())->toBe(0);
+});
+
+it('rejects a text file renamed to jpg', function () {
+    // A real file on disk, because a fake file reports its type from the name, not the content.
+    $path = tempnam(sys_get_temp_dir(), 'notes');
+    file_put_contents($path, 'just some text');
+    $notAnImage = new UploadedFile($path, 'notes.jpg', 'image/jpeg', null, true);
+
+    postPhoto($this->actingAs(User::factory()->create(), 'web'), $notAnImage)->assertUnprocessable()->assertJsonValidationErrors('photo');
+});

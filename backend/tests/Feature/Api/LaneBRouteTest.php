@@ -51,3 +51,18 @@ it('accepts the profile update as a POST with a spoofed PATCH method', function 
         ->post('/api/me/profile', ['_method' => 'PATCH'], ['Accept' => 'application/json'])
         ->assertOk();
 });
+
+// A missing record gives a plain message, never the model class name.
+it('answers every API 404 with a plain message and no model name', function (string $method, string $url) {
+    $this->actingAs(App\Models\User::factory()->create(), 'web');
+
+    $response = $this->json($method, $url)->assertNotFound()->assertExactJson(['message' => 'Not found.']);
+
+    expect($response->getContent())->not->toContain('App\\\\Models');
+})->with([
+    'listing' => ['GET', '/api/listings/9999'],
+    'user' => ['GET', '/api/users/9999'],
+    'upload' => ['GET', '/api/uploads/9999'],
+    'purchase request' => ['PATCH', '/api/purchase-requests/9999'],
+    'unknown route' => ['GET', '/api/does-not-exist'],
+]);

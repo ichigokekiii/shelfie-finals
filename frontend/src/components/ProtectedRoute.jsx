@@ -2,7 +2,7 @@ import { Navigate, Outlet, useLocation } from 'react-router'
 import useAuth from '../auth/useAuth'
 
 export default function ProtectedRoute() {
-  const { user, isLoading } = useAuth()
+  const { user, isLoading, sessionExpired } = useAuth()
   const location = useLocation()
 
   if (isLoading) {
@@ -10,7 +10,7 @@ export default function ProtectedRoute() {
   }
 
   if (!user) {
-    return <Navigate to="/login" replace state={{ from: location }} />
+    return <Navigate to="/login" replace state={{ from: location, sessionExpired }} />
   }
 
   return <Outlet />

@@ -1,5 +1,5 @@
 // Search and Filters share one underline, so they read as one tool.
-function SearchBar({ search, onSearchChange, activeFilterCount, isPanelOpen, onTogglePanel, panelId }) {
+function SearchBar({ search, onSearchChange, activeFilterCount, isPanelOpen, onTogglePanel, panelId, buttonRef }) {
   return (
     <div role="search" className="flex w-full items-center border-b border-stone-400 focus-within:border-brand md:max-w-xl">
       <label className="block min-w-0 flex-1">
@@ -15,6 +15,7 @@ function SearchBar({ search, onSearchChange, activeFilterCount, isPanelOpen, onT
       {/* On phones only the icon shows, so aria-label gives the button its name. */}
       <button
         type="button"
+        ref={buttonRef}
         aria-label={activeFilterCount > 0 ? `Filters, ${activeFilterCount} active` : 'Filters'}
         aria-expanded={isPanelOpen}
         aria-controls={panelId}

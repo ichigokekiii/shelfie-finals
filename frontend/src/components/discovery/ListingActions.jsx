@@ -85,6 +85,7 @@ function ListingActions({ listing }) {
         <div className="mt-4">
           <MessageComposer
             onSend={handleMessage}
+            autoFocus
             label={`Message to ${listing.seller.name}`}
             placeholder="Hi, is this still available?"
           />

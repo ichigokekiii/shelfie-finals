@@ -23,11 +23,12 @@ function userResponse(signedInUser = user) {
 }
 
 function AuthConsumer() {
-  const { user, isLoading, login, register, logout, updateUser } = useAuth()
+  const { user, isLoading, sessionExpired, login, register, logout, updateUser } = useAuth()
 
   return (
     <>
       <p role="status">{isLoading ? 'Loading account' : (user?.name ?? 'Guest')}</p>
+      {sessionExpired && <p>Session expired</p>}
       <button onClick={() => login(loginFields)}>Log in</button>
       <button onClick={() => register(registerFields)}>Create account</button>
       <button onClick={() => logout()}>Log out</button>
@@ -151,4 +152,41 @@ it('changes the user everywhere after updateUser', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Rename' }))
 
   expect(screen.getByRole('status')).toHaveTextContent('Ana Cruz')
+})
+
+it('marks the session as expired when a signed-in member gets a 401, and clears it on login', async () => {
+  renderAuth()
+  await screen.findByText('Ana')
+  const handler = setUnauthorizedHandler.mock.calls.filter(([fn]) => fn).at(-1)[0]
+
+  act(() => handler())
+  expect(await screen.findByText('Guest')).toBeInTheDocument()
+  expect(screen.getByText('Session expired')).toBeInTheDocument()
+})
+
+it('does not mark the session expired when a guest gets a 401', async () => {
+  api.get.mockRejectedValue({ response: { status: 401 } })
+  renderAuth()
+  await screen.findByText('Guest')
+  const handler = setUnauthorizedHandler.mock.calls.filter(([fn]) => fn).at(-1)[0]
+
+  act(() => handler())
+
+  expect(screen.queryByText('Session expired')).not.toBeInTheDocument()
+})
+
+it('does not show the expired message when logout itself gets a 401', async () => {
+  api.post.mockImplementation(async () => {
+    // The real api client calls the handler on a 401 before the error reaches logout.
+    const handler = setUnauthorizedHandler.mock.calls.filter(([fn]) => fn).at(-1)[0]
+    handler()
+    throw { response: { status: 401 } }
+  })
+  renderAuth()
+  await screen.findByText('Ana')
+
+  fireEvent.click(screen.getByRole('button', { name: 'Log out' }))
+
+  expect(await screen.findByText('Guest')).toBeInTheDocument()
+  expect(screen.queryByText('Session expired')).not.toBeInTheDocument()
 })

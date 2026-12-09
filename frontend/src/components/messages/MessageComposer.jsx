@@ -4,7 +4,7 @@ import { checkMessage } from './messageRules'
 
 // The box for writing a message. "onSend" gets the text and returns a promise.
 // The text stays in the box until sending works, so a failure loses nothing.
-function MessageComposer({ onSend, label = 'Message', buttonLabel = 'Send', placeholder = 'Ask about pickup or condition' }) {
+function MessageComposer({ onSend, label = 'Message', buttonLabel = 'Send', placeholder = 'Ask about pickup or condition', autoFocus = false }) {
   const [body, setBody] = useState('')
   const [error, setError] = useState('')
   const [isSending, setIsSending] = useState(false)
@@ -37,6 +37,7 @@ function MessageComposer({ onSend, label = 'Message', buttonLabel = 'Send', plac
         <textarea
           id="message"
           rows="2"
+          autoFocus={autoFocus}
           value={body}
           onChange={(event) => setBody(event.target.value)}
           placeholder={placeholder}

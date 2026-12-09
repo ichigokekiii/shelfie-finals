@@ -269,3 +269,15 @@ it('answers 401 to a guest who decides', function () {
 
     $this->patchJson("/api/purchase-requests/{$request->id}", ['status' => 'accepted'])->assertUnauthorized();
 });
+
+it('answers 404 and saves nothing when the seller is blocked', function () {
+    $seller = User::factory()->create(['blocked_at' => now()]);
+    $listing = Listing::factory()->create(['user_id' => $seller->id]);
+    $buyer = User::factory()->create();
+
+    $this->actingAs($buyer, 'web')
+        ->postJson("/api/listings/{$listing->id}/purchase-requests")
+        ->assertNotFound();
+
+    expect(PurchaseRequest::count())->toBe(0);
+});

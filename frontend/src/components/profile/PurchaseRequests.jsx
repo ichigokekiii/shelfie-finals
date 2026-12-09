@@ -30,11 +30,15 @@ function PurchaseRequests({ incoming: firstIncoming, outgoing: firstOutgoing, on
         onAccepted()
       }
     } catch (problem) {
-      setError(
-        problem.response?.status === 409
-          ? 'This item is no longer available.'
-          : 'Could not update the request. Please try again.',
-      )
+      if (problem.response?.status === 409) {
+        setError('This item is no longer available.')
+        // The item was sold to someone else, so ask the server for the real statuses.
+        if (onAccepted) {
+          onAccepted()
+        }
+      } else {
+        setError('Could not update the request. Please try again.')
+      }
     } finally {
       setBusyId(null)
     }

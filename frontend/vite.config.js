@@ -2,6 +2,9 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
+// Laravel's address. Set API_PROXY_TARGET to test against another port.
+const apiTarget = process.env.API_PROXY_TARGET || 'http://localhost:8000'
+
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), tailwindcss()],
@@ -9,8 +12,8 @@ export default defineConfig({
     // The browser talks only to Vite. Vite passes these paths on to Laravel,
     // so both look like one website and no CORS setup is needed.
     proxy: {
-      '/api': 'http://localhost:8000',
-      '/sanctum': 'http://localhost:8000',
+      '/api': apiTarget,
+      '/sanctum': apiTarget,
     },
   },
   test: {

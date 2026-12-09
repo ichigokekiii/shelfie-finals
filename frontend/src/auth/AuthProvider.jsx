@@ -5,7 +5,10 @@ import AuthContext from './AuthContext'
 export default function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [isLoading, setIsLoading] = useState(true)
+  // True when a signed-in member got a 401, so the login page can say why.
+  const [sessionExpired, setSessionExpired] = useState(false)
   const restoration = useRef(null)
+  const userRef = useRef(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -35,14 +38,26 @@ export default function AuthProvider({ children }) {
 
   useEffect(() => {
     // Any other call that gets 401 means the session ended, so show the user as signed out.
-    setUnauthorizedHandler(() => setUser(null))
+    // A guest who gets a 401 has nothing to expire, so only a signed-in member sees the message.
+    setUnauthorizedHandler(() => {
+      if (userRef.current) {
+        setUser(null)
+        setSessionExpired(true)
+      }
+    })
     return () => setUnauthorizedHandler(null)
   }, [])
+
+  // The handler above is set once, so it reads the latest user from this ref.
+  useEffect(() => {
+    userRef.current = user
+  }, [user])
 
   function finishAuthChange(nextUser) {
     // A late session check must not overwrite a successful login or logout.
     restoration.current?.abort()
     setUser(nextUser)
+    setSessionExpired(false)
     setIsLoading(false)
   }
 
@@ -80,7 +95,7 @@ export default function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, isLoading, login, register, logout, updateUser }}>
+    <AuthContext.Provider value={{ user, isLoading, sessionExpired, clearSessionExpired: () => setSessionExpired(false), login, register, logout, updateUser }}>
       {children}
     </AuthContext.Provider>
   )

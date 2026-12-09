@@ -74,6 +74,9 @@ export default function LoginPage() {
               onChange={handleChange}
               error={fieldErrors.password}
             />
+            {!formError && state?.sessionExpired && (
+              <p role="alert" className="text-sm text-red-800">Your session expired. Please sign in again.</p>
+            )}
             {formError && <p role="alert" className="text-sm text-red-800">{formError}</p>}
             <button
               type="submit"

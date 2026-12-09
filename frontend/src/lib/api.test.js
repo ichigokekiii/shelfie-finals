@@ -33,7 +33,7 @@ it('calls the handler once when a normal request gets 401', async () => {
   expect(handler).toHaveBeenCalledTimes(1)
 })
 
-it.each(['/user', '/login', '/register'])('ignores a 401 from %s', async (path) => {
+it.each(['/user', '/login', '/register', '/logout'])('ignores a 401 from %s', async (path) => {
   answerWith(401)
 
   await expect(api.get(path)).rejects.toBeDefined()

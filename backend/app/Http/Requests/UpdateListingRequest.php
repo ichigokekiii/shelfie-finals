@@ -26,4 +26,11 @@ class UpdateListingRequest extends FormRequest
             'photo' => ['sometimes', 'required', 'image', 'mimes:jpeg,png', 'max:10240'],
         ];
     }
+
+    public function messages(): array
+    {
+        return [
+            'price_centavos.max' => 'Price is too high.',
+        ];
+    }
 }

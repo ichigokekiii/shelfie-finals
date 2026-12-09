@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { getCategories } from '../api/categories'
 import { getListings } from '../api/listings'
@@ -28,6 +28,19 @@ export default function FeedPage() {
     if (params.q !== searchText.trim()) setSearchText(params.q)
   }
   const [isPanelOpen, setIsPanelOpen] = useState(false)
+  const filtersButton = useRef(null)
+
+  // Escape closes the panel and puts focus back on the button that opened it.
+  useEffect(() => {
+    if (!isPanelOpen) return undefined
+    function closeOnEscape(event) {
+      if (event.key !== 'Escape') return
+      setIsPanelOpen(false)
+      filtersButton.current?.focus()
+    }
+    document.addEventListener('keydown', closeOnEscape)
+    return () => document.removeEventListener('keydown', closeOnEscape)
+  }, [isPanelOpen])
   // results is null until the first load, then { query, listings, page, lastPage }.
   const [results, setResults] = useState(null)
   // The query that failed to load, or null. A new query is never counted as failed.
@@ -143,6 +156,7 @@ export default function FeedPage() {
       isPanelOpen={isPanelOpen}
       onTogglePanel={() => setIsPanelOpen(!isPanelOpen)}
       panelId="feed-filters"
+      buttonRef={filtersButton}
     />
   )
 

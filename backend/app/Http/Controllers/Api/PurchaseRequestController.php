@@ -42,6 +42,10 @@ class PurchaseRequestController extends Controller
         // A hidden listing is invisible to the public. (A deleted one already gave 404.)
         abort_if($listing->is_hidden, 404);
 
+        // Same rule as conversations: a blocked seller's listing is invisible, so answer 404.
+        $seller = $listing->seller;
+        abort_if($seller->blocked_at !== null, 404);
+
         Gate::authorize('create', [PurchaseRequest::class, $listing]);
 
         try {

@@ -12,6 +12,7 @@ beforeEach(function () {
         'services.qwen.key' => 'test-key',
         'services.qwen.base_url' => 'https://qwen.test/v1',
         'services.qwen.model' => 'test-model',
+        'services.qwen.box_format' => 'pixels',
     ]);
 
     $this->photo = tempnam(sys_get_temp_dir(), 'photo');

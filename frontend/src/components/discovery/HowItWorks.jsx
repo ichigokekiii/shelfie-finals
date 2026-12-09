@@ -1,6 +1,14 @@
 import { Link } from 'react-router'
-import { sampleUpload } from '../../sample/upload'
+import shelfDrawing from '../../assets/shelf.svg'
 import { textLink } from '../linkStyles'
+
+// Outlines drawn on the shelf. Numbers are fractions of the drawing from 0 to 1.
+const outlines = [
+  { id: 'jacket', box: { x: 0.05, y: 0.25, width: 0.312, height: 0.5 } },
+  { id: 'textbook', box: { x: 0.4, y: 0.45, width: 0.15, height: 0.3 } },
+  { id: 'kettle', box: { x: 0.581, y: 0.462, width: 0.2, height: 0.288 } },
+  { id: 'plant', box: { x: 0.819, y: 0.333, width: 0.148, height: 0.417 } },
+]
 
 const steps = [
   { title: 'Upload a shelf', text: 'Take one clear photo of your shelf or desk.' },
@@ -17,12 +25,12 @@ function HowItWorks() {
       <div className="mt-10 grid items-center gap-10 md:grid-cols-[3fr_2fr]">
         <div className="relative">
           <img
-            src={sampleUpload.image_url}
+            src={shelfDrawing}
             alt="Drawing of a shelf holding a jacket, textbook, kettle and plant, each outlined"
             className="block w-full rounded-xl"
           />
           {/* Box numbers are fractions of the photo, so percentages keep them lined up at any size. */}
-          {sampleUpload.candidates.map(({ id, box }) => (
+          {outlines.map(({ id, box }) => (
             <span
               key={id}
               aria-hidden="true"

@@ -29,6 +29,16 @@
         <server name="DB_URL" value=""/>
         <!-- Tests keep photos in local folders, so they never reach Supabase Storage. -->
         <server name="SHELFIE_STORAGE" value="local"/>
+        <!-- Qwen and admin settings are pinned so a developer's .env cannot change test results. -->
+        <server name="QWEN_API_KEY" value=""/>
+        <server name="QWEN_BASE_URL" value=""/>
+        <server name="QWEN_MODEL" value=""/>
+        <server name="QWEN_BOX_FORMAT" value="pixels"/>
+        <server name="SHELFIE_DETECTOR" value="qwen"/>
+        <server name="ADMIN_EMAIL" value=""/>
+        <server name="ADMIN_PASSWORD" value=""/>
+        <server name="APP_DEBUG" value="false"/>
+        <server name="FILESYSTEM_DISK" value="local"/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SANCTUM_STATEFUL_DOMAINS" value="localhost:5173"/>
