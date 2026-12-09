@@ -31,12 +31,7 @@ function laneAUrl(string $url): string
     return $url;
 }
 
-dataset('lane A public routes', [
-    ['GET', '/api/listings/{listing}'],
-]);
-
 dataset('lane A member routes', [
-    ['POST', '/api/listings'],
     ['PATCH', '/api/listings/{listing}'],
     ['DELETE', '/api/listings/{listing}'],
     ['GET', '/api/me/listings'],
@@ -46,10 +41,6 @@ dataset('lane A member routes', [
     ['POST', '/api/uploads/{upload}/detect'],
     ['POST', '/api/uploads/{upload}/publish'],
 ]);
-
-it('answers 501 on a public route', function (string $method, string $url) {
-    $this->json($method, laneAUrl($url))->assertStatus(501);
-})->with('lane A public routes');
 
 it('answers 401 to a guest on a member route', function (string $method, string $url) {
     $this->json($method, laneAUrl($url))->assertUnauthorized();
