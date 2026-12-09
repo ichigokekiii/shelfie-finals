@@ -10,13 +10,24 @@ function Card({ listing, isSaved, onToggleSave }) {
         className="block rounded-xl focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-brand"
       >
         <div className="relative">
-          {/* min-h and the background keep the space readable if the photo fails to load. */}
-          <img
-            src={listing.images[0]?.url}
-            alt={listing.title}
-            loading="lazy"
-            className="block min-h-40 w-full rounded-xl bg-line text-sm"
-          />
+          {listing.images[0]?.url ? (
+            // min-h and the background keep the space readable if the photo fails to load.
+            <img
+              src={listing.images[0].url}
+              alt={listing.title}
+              loading="lazy"
+              className="block min-h-40 w-full rounded-xl bg-line text-sm"
+            />
+          ) : (
+            // role="img" and aria-label give the empty block the same name a photo would have.
+            <div
+              role="img"
+              aria-label={listing.title}
+              className="flex min-h-40 items-center justify-center rounded-xl bg-line p-3 text-center text-sm text-muted wrap-anywhere"
+            >
+              {listing.title}
+            </div>
+          )}
           {listing.status === 'sold' && (
             <span className="absolute bottom-2 left-2 rounded-md bg-ink px-2 py-1 text-xs font-semibold text-white">
               Sold

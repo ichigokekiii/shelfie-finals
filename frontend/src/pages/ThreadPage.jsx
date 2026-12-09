@@ -8,9 +8,9 @@ import { sampleConversations, sampleMessages } from '../sample/messages'
 import NotFoundPage from './NotFoundPage'
 
 export default function ThreadPage() {
-  // The ":id" part of the address. It is text, so turn it into a number.
+  // The ":id" part of the address, always as text.
   const { id } = useParams()
-  const conversation = sampleConversations.find((item) => item.id === Number(id))
+  const conversation = sampleConversations.find((item) => String(item.id) === id)
 
   if (!conversation) {
     return <NotFoundPage />

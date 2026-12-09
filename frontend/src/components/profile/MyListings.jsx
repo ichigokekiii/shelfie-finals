@@ -2,7 +2,7 @@ import { Link } from 'react-router'
 import Button from '../Button'
 import Card from '../Card'
 import EmptyState from '../EmptyState'
-import { primaryLink, textLink } from './linkStyles'
+import { primaryLink, textLink } from '../linkStyles'
 
 function MyListings({ listings }) {
   if (listings.length === 0) {

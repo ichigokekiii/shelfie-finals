@@ -1,10 +1,10 @@
 import { Link, useParams } from 'react-router'
 import AppLayout from '../components/AppLayout'
-import { conditionLabels } from '../components/discovery/conditions'
+import Avatar from '../components/Avatar'
+import { conditionLabels } from '../components/conditions'
 import ListingActions from '../components/discovery/ListingActions'
 import ListingPhoto from '../components/discovery/ListingPhoto'
-import SellerAvatar from '../components/discovery/SellerAvatar'
-import { textLink } from '../components/discovery/styles'
+import { textLink } from '../components/linkStyles'
 import formatPeso from '../lib/formatPeso'
 import { sampleListings } from '../sample/listings'
 import NotFoundPage from './NotFoundPage'
@@ -40,7 +40,7 @@ export default function ListingPage() {
           <p className="mt-5 max-w-prose whitespace-pre-line text-muted wrap-anywhere">{listing.description}</p>
 
           <div className="mt-6 flex items-center gap-4 border-y border-line py-4">
-            <SellerAvatar seller={seller} />
+            <Avatar person={seller} className="size-12 text-xl" />
             <div className="min-w-0 flex-1">
               <p className="truncate font-serif text-xl">{seller.name}</p>
               {seller.location && <p className="truncate text-muted">{seller.location}</p>}

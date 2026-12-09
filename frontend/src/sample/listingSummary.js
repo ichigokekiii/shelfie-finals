@@ -9,6 +9,6 @@ export default function listingSummary(id) {
     title: listing.title,
     price_centavos: listing.price_centavos,
     status: listing.status,
-    image_url: listing.images[0].url,
+    image_url: listing.images[0]?.url ?? null,
   }
 }

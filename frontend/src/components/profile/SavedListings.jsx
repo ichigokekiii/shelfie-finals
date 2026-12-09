@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import Card from '../Card'
 import EmptyState from '../EmptyState'
-import { primaryLink } from './linkStyles'
+import { primaryLink } from '../linkStyles'
 
 function SavedListings({ listings }) {
   if (listings.length === 0) {

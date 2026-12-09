@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import formatPeso from '../../lib/formatPeso'
-import { textLink } from '../profile/linkStyles'
+import { textLink } from '../linkStyles'
 
 // Who you are talking to, and the item you are talking about.
 function ThreadHeader({ conversation }) {

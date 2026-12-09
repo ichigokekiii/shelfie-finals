@@ -7,6 +7,7 @@ import useAuth from '../auth/useAuth'
 vi.mock('../auth/useAuth', () => ({ default: vi.fn() }))
 // A fake page, so these tests do not depend on how the real screen looks.
 vi.mock('./HomePage', () => ({ default: () => <h1>Home page</h1> }))
+vi.mock('./MyProfilePage', () => ({ default: () => <h1>Profile page</h1> }))
 
 const register = vi.fn()
 const user = { id: 1, name: 'Ana', email: 'ana@example.com', role: 'member', location: null }
@@ -33,7 +34,11 @@ function fillRegistrationFields() {
 beforeEach(() => {
   vi.resetAllMocks()
   useAuth.mockReturnValue({ user: null, isLoading: false, register })
-  register.mockResolvedValue(user)
+  // Like the real provider, a successful registration also signs the user in.
+  register.mockImplementation(async () => {
+    useAuth.mockReturnValue({ user, isLoading: false, register })
+    return user
+  })
 })
 
 it('shows a field error for a taken email', async () => {
@@ -54,7 +59,7 @@ it('shows a field error for a taken email', async () => {
   expect(email).toHaveAccessibleDescription('The email has already been taken.')
 })
 
-it('registers with the four account fields and goes home', async () => {
+it('registers with the four account fields and returns to the protected page', async () => {
   renderRegister({ from: { pathname: '/me/about' } })
   fillRegistrationFields()
 
@@ -66,7 +71,30 @@ it('registers with the four account fields and goes home', async () => {
     password: 'test-password',
     password_confirmation: 'test-password',
   })
+  expect(await screen.findByRole('heading', { name: 'Profile page' })).toBeInTheDocument()
+})
+
+it('goes home after registering without a protected destination', async () => {
+  renderRegister()
+  fillRegistrationFields()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
+
   expect(await screen.findByRole('heading', { name: 'Home page' })).toBeInTheDocument()
+})
+
+it('keeps the destination when switching from the log in tab', () => {
+  render(
+    <MemoryRouter initialEntries={[{ pathname: '/login', state: { from: { pathname: '/me/about' } } }]}>
+      <App />
+    </MemoryRouter>,
+  )
+
+  fireEvent.click(screen.getByRole('link', { name: 'Create account' }))
+  fillRegistrationFields()
+  fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
+
+  return screen.findByRole('heading', { name: 'Profile page' })
 })
 
 it('keeps the registration form hidden during session restoration', () => {

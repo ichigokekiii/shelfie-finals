@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import Button from '../Button'
 import emptyListingValues from './emptyListingValues'
-import linkStyle from './linkStyle'
+import { textLink } from '../linkStyles'
 import ListingFields from './ListingFields'
 import PhotoField from './PhotoField'
 
@@ -37,7 +37,7 @@ function ListingForm({ listing }) {
           <ListingFields values={values} onChange={setValues} />
 
           <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
-            <Link to={listing ? `/listings/${listing.id}` : '/sell'} className={linkStyle}>
+            <Link to={listing ? `/listings/${listing.id}` : '/sell'} className={textLink}>
               Cancel
             </Link>
             <Button type="submit" disabled aria-describedby="save-note">

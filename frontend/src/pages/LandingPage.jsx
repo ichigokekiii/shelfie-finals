@@ -2,7 +2,7 @@ import { Link } from 'react-router'
 import AppLayout from '../components/AppLayout'
 import HowItWorks from '../components/discovery/HowItWorks'
 import ListingGrid from '../components/discovery/ListingGrid'
-import { primaryLink, textLink } from '../components/discovery/styles'
+import { primaryLink, textLink } from '../components/linkStyles'
 import { sampleListings } from '../sample/listings'
 
 const previewListings = sampleListings.filter((listing) => listing.status === 'available').slice(0, 10)

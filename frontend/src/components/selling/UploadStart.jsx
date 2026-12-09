@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import Button from '../Button'
-import linkStyle from './linkStyle'
+import { textLink } from '../linkStyles'
 
 // The first thing a seller sees: what the one-photo flow does, and where the photo goes.
 function UploadStart({ onUseSample }) {
@@ -25,7 +25,7 @@ function UploadStart({ onUseSample }) {
       </div>
 
       <p className="mt-6">
-        <Link to="/listings/new" className={linkStyle}>
+        <Link to="/listings/new" className={textLink}>
           Add a single item by hand
         </Link>
       </p>

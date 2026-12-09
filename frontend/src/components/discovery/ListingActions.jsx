@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import useAuth from '../../auth/useAuth'
 import Button from '../Button'
-import { primaryLink, textLink } from './styles'
+import { primaryLink, textLink } from '../linkStyles'
 
 // What you can do with a listing depends on who you are and whether it is sold.
 function ListingActions({ listing }) {
@@ -12,7 +12,8 @@ function ListingActions({ listing }) {
 
   if (isLoading) return null
 
-  if (listing.is_owner) {
+  // The sample data marks some listings as owned, but a guest owns nothing.
+  if (user && listing.is_owner) {
     return (
       <Link to={`/listings/${listing.id}/edit`} className={`${primaryLink} w-full`}>
         Edit listing

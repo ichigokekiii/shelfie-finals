@@ -1,7 +1,7 @@
 import { Link, useParams } from 'react-router'
 import AppLayout from '../components/AppLayout'
 import EmptyState from '../components/EmptyState'
-import linkStyle from '../components/selling/linkStyle'
+import { textLink } from '../components/linkStyles'
 import ListingForm from '../components/selling/ListingForm'
 import { sampleListings } from '../sample/listings'
 import NotFoundPage from './NotFoundPage'
@@ -23,7 +23,7 @@ export default function ListingFormPage() {
           title="This is not your listing"
           message="Only the seller can edit it."
           action={
-            <Link to={`/listings/${listing.id}`} className={linkStyle}>
+            <Link to={`/listings/${listing.id}`} className={textLink}>
               View the listing
             </Link>
           }

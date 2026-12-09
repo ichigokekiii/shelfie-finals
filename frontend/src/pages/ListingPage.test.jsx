@@ -4,9 +4,9 @@ import { expect, it } from 'vitest'
 import AuthContext from '../auth/AuthContext'
 import ListingPage from './ListingPage'
 
-function renderListing(id) {
+function renderListing(id, user = { id: 4, name: 'Dee' }) {
   return render(
-    <AuthContext.Provider value={{ user: { id: 4, name: 'Dee' }, isLoading: false }}>
+    <AuthContext.Provider value={{ user, isLoading: false }}>
       <MemoryRouter initialEntries={[`/listings/${id}`]}>
         <Routes>
           <Route path="/listings/:id" element={<ListingPage />} />
@@ -30,4 +30,12 @@ it('shows an available listing, a sold one and an unknown one', () => {
 
   renderListing(999)
   expect(screen.getByRole('heading', { name: /not found/i })).toBeInTheDocument()
+})
+
+it('never offers a guest the owner controls', () => {
+  // Listing 13 has is_owner true in the sample data.
+  renderListing(13, null)
+
+  expect(screen.queryByRole('link', { name: 'Edit listing' })).not.toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Log in to contact Dee' })).toHaveAttribute('href', '/login')
 })

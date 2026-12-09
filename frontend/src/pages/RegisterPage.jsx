@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Navigate } from 'react-router'
+import { Navigate, useLocation } from 'react-router'
 import useAuth from '../auth/useAuth'
 import AuthLayout from '../components/AuthLayout'
 import TextField from '../components/TextField'
@@ -7,6 +7,8 @@ import readServerErrors from '../lib/readServerErrors'
 
 export default function RegisterPage() {
   const { user, isLoading, register } = useAuth()
+  // "state.from" is the protected page that sent the visitor here, if any.
+  const { state } = useLocation()
   const [fields, setFields] = useState({
     name: '',
     email: '',
@@ -45,7 +47,11 @@ export default function RegisterPage() {
     }
   }
 
-  if (user || submission === 'succeeded') {
+  if (submission === 'succeeded') {
+    return <Navigate to={state?.from ?? '/'} replace />
+  }
+
+  if (user && !isSubmitting) {
     return <Navigate to="/" replace />
   }
 

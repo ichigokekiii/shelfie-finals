@@ -38,3 +38,11 @@ it('shows a save button only when onToggleSave is given', () => {
   fireEvent.click(button)
   expect(handleToggle).toHaveBeenCalledWith(7)
 })
+
+it('shows the title in a placeholder when there is no photo', () => {
+  renderCard({ listing: { ...listing, images: [] } })
+
+  const placeholder = screen.getByRole('img', { name: 'Oak shelf' })
+  expect(placeholder).not.toHaveAttribute('src')
+  expect(placeholder).toHaveTextContent('Oak shelf')
+})

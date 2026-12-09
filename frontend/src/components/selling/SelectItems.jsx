@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import Button from '../Button'
 import ItemOutline from './ItemOutline'
-import linkStyle from './linkStyle'
+import { textLink } from '../linkStyles'
 
 // Step 1: the photo with an outline on each item, and a matching numbered checklist.
 function SelectItems({ upload, initialSelectedIds, onNext }) {
@@ -127,10 +127,10 @@ function SelectItems({ upload, initialSelectedIds, onNext }) {
           </div>
 
           <div className="mt-3 flex flex-wrap gap-x-6">
-            <Link to="/sell" className={linkStyle}>
+            <Link to="/sell" className={textLink}>
               Upload a different photo
             </Link>
-            <Link to="/listings/new" className={linkStyle}>
+            <Link to="/listings/new" className={textLink}>
               Add a single item by hand
             </Link>
           </div>

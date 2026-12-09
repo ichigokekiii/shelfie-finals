@@ -1,5 +1,5 @@
 import Button from '../Button'
-import { conditionLabels } from './conditions'
+import { conditionLabels } from '../conditions'
 
 const sortOptions = [
   { value: 'newest', label: 'Newest' },

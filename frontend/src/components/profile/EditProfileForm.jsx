@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import Button from '../Button'
 import TextField from '../TextField'
-import { textLink } from './linkStyles'
+import { textLink } from '../linkStyles'
 
 function EditProfileForm({ user }) {
   const [name, setName] = useState(user.name)

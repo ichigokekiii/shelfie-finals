@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { sampleUpload } from '../../sample/upload'
-import { textLink } from './styles'
+import { textLink } from '../linkStyles'
 
 const steps = [
   { title: 'Upload a shelf', text: 'Take one clear photo of your shelf or desk.' },

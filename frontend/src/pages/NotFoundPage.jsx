@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import AppLayout from '../components/AppLayout'
 import EmptyState from '../components/EmptyState'
-import { primaryLink } from '../components/profile/linkStyles'
+import { primaryLink } from '../components/linkStyles'
 
 export default function NotFoundPage() {
   return (

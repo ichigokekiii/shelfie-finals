@@ -1,8 +1,8 @@
 import { Link, useParams } from 'react-router'
 import AppLayout from '../components/AppLayout'
+import Avatar from '../components/Avatar'
 import ListingGrid from '../components/discovery/ListingGrid'
-import SellerAvatar from '../components/discovery/SellerAvatar'
-import { primaryLink } from '../components/discovery/styles'
+import { primaryLink } from '../components/linkStyles'
 import EmptyState from '../components/EmptyState'
 import { sampleListings, sampleSellers } from '../sample/listings'
 import NotFoundPage from './NotFoundPage'
@@ -21,7 +21,7 @@ export default function SellerPage() {
   return (
     <AppLayout>
       <div className="flex items-center gap-4 border-b border-line pb-8">
-        <SellerAvatar seller={seller} className="size-16 text-2xl sm:size-24 sm:text-4xl" />
+        <Avatar person={seller} className="size-16 text-2xl sm:size-24 sm:text-4xl" />
         <div className="min-w-0">
           <h1 className="font-serif text-4xl tracking-tight wrap-anywhere sm:text-5xl">{seller.name}</h1>
           {seller.location && <p className="mt-1 text-lg text-muted">{seller.location}</p>}

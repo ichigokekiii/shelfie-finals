@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import EmptyState from '../EmptyState'
-import Avatar from '../profile/Avatar'
-import { primaryLink } from '../profile/linkStyles'
+import Avatar from '../Avatar'
+import { primaryLink } from '../linkStyles'
 import { formatShortDay } from './formatDate'
 
 // "currentId" is the conversation that is open beside the list, if any.
