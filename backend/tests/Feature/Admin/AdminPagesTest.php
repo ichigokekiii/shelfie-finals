@@ -38,9 +38,7 @@ it('lists categories with their listing counts', function () {
     Listing::factory()->count(2)->for($category)->create();
 
     $this->actingAs(User::factory()->admin()->create())->get('/admin/categories')
-        ->assertSeeTextInOrder(['Gadgets', 'gadgets', '2'])
-        ->assertSeeText(['Add category', 'Edit', 'Delete'])
-        ->assertSee('disabled', false);
+        ->assertSeeTextInOrder(['Gadgets', 'gadgets', '2']);
 });
 
 it('lists a listing with its seller, category, price and visibility', function () {
@@ -53,20 +51,8 @@ it('lists a listing with its seller, category, price and visibility', function (
     ]);
 
     $this->actingAs(User::factory()->admin()->create())->get('/admin/listings')
-        ->assertSeeTextInOrder(['Olympus Trip camera', 'Ana Seller', 'Gadgets', '₱1,850.00', 'Available', 'Hidden'])
-        ->assertSeeText(['Add listing', 'Edit', 'Delete']);
+        ->assertSeeTextInOrder(['Olympus Trip camera', 'Ana Seller', 'Gadgets', '₱1,850.00', 'Available', 'Hidden']);
 });
-
-it('offers a disabled Hide or Unhide button to match the listing', function (bool $isHidden, string $label) {
-    Listing::factory()->create(['is_hidden' => $isHidden]);
-
-    $html = $this->actingAs(User::factory()->admin()->create())->get('/admin/listings')->getContent();
-
-    expect($html)->toMatch('/<button[^>]*\sdisabled\s[^>]*>\s*'.$label.'\s*<\/button>/');
-})->with([
-    'shown listing' => [false, 'Hide'],
-    'hidden listing' => [true, 'Unhide'],
-]);
 
 it('lists users without their password hashes', function () {
     $member = User::factory()->create(['name' => 'Ben Member', 'email' => 'ben@example.com']);
@@ -102,4 +88,26 @@ it('documents each listing route with an example', function () {
             'GET /api/me/listings',
         ])
         ->assertSeeText('Olympus Trip camera');
+});
+
+it('has no dead controls', function (string $page) {
+    Listing::factory()->create();
+
+    $response = $this->actingAs(User::factory()->admin()->create())->get($page)
+        ->assertDontSeeText('read only for now');
+
+    expect($response->getContent())->not->toMatch('/<button[^>]*\sdisabled/');
+})->with(['/admin/categories', '/admin/listings', '/admin/users']);
+
+it('shows flashed success and error messages', function () {
+    $this->actingAs(User::factory()->admin()->create())
+        ->withSession(['status' => 'Category saved.', 'error' => 'Category is in use.'])
+        ->get('/admin/categories')
+        ->assertSeeInOrder(['<main', 'role="status"', 'Category saved.', 'role="alert"', 'Category is in use.'], false);
+});
+
+it('renders a working admin button that accepts extra attributes', function () {
+    $this->blade('<x-admin-button name="save" class="ml-2">Save</x-admin-button>')
+        ->assertSee(['type="submit"', 'name="save"', 'ml-2', 'cursor-pointer', 'Save'], false)
+        ->assertDontSee('disabled', false);
 });

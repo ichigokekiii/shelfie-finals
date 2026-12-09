@@ -29,6 +29,7 @@ The tables, models, factories, shared JSON resources and every route already exi
 - Do not edit `frontend/`, the admin pages, the shared resources or existing migrations. If you need a change there, ask the owner. For a database change, add a new migration and tell the team.
 - Write the failing Pest feature test first, calling the real route. Then make it pass.
 - When a route is built, delete its row from your lane's route test (`LaneARouteTest.php` or `LaneBRouteTest.php`), which expects a 501.
+- After pulling `main`, run `php artisan migrate` in `backend/`. New migrations may have arrived.
 - Run `bash scripts/check.sh` before every pull request.
 - Never commit `.env`, keys or personal photos.
 
@@ -49,7 +50,7 @@ The whole team is new to Laravel, and everyone must be able to explain their cod
 Your files: `ListingController`, `MyListingController`, `UploadController`.
 
 1. **Listing CRUD** (`show`, `store`, `update`, `destroy`, and `GET /me/listings`). Add `StoreListingRequest`, `UpdateListingRequest` and `ListingPolicy`. Photos go to the `supabase` disk, which is a local folder on your machine.
-   - Done when: another member gets 403 on update and delete, a forged `user_id` is ignored, bad input returns 422 and saves nothing, and hidden, sold or deleted listings return 404 to everyone but the owner.
+   - Done when: another member gets 403 on update and delete, a forged `user_id` is ignored, bad input returns 422 and saves nothing, and hidden, sold or deleted listings, and a blocked seller's listings, return 404 to everyone but the owner. `Listing::visible()` covers hidden, sold and blocked.
    - Deleting: soft delete a listing that has conversations or purchase requests. Otherwise delete it and its photo files.
    - The note above `GET /listings/{listing}` in `routes/api.php` explains `withTrashed()`.
 2. **Upload, detect and publish.** Original photos go to the private `uploads` disk and are never public.
@@ -63,7 +64,7 @@ Your files: `CategoryController`, `ListingFeedController`, `PublicProfileControl
 
 Do them in this order. Factories create the data you need, so you do not wait for teammate A.
 
-1. **Categories, feed and public profile.** `Listing::visible()` gives available, not hidden listings.
+1. **Categories, feed and public profile.** `Listing::visible()` gives available, not hidden listings from sellers who are not blocked.
    - Done when: each filter and sort works in a test, sold and hidden listings never appear, and a public profile never shows an email or role.
 2. **Profile update and saves.**
    - Done when: saving twice does not duplicate, and nobody can see another member's saves.
@@ -180,7 +181,7 @@ Box numbers are fractions of the photo from 0 to 1. `status` is `uploaded`, `det
 | Method and path | Auth | Request | Success | Errors |
 |---|---|---|---|---|
 | POST `/register` | Guest with SPA session | `name`, `email`, `password`, `password_confirmation` | 201 User | 419, 422 |
-| POST `/login` | Guest with SPA session | `email`, `password` | 200 User | 419, 422, 429 |
+| POST `/login` | Guest with SPA session | `email`, `password` | 200 User | 419, 422 (also for a blocked account), 429 |
 | POST `/logout` | Signed in | none | 204 | 401, 419 |
 | GET `/user` | Signed in | none | 200 User | 401 |
 | GET `/health` | Anyone | none | 200 | 503 |
@@ -191,7 +192,7 @@ The User resource does not return `avatar_url` yet. PH2H adds it.
 
 | Method and path | Auth | Request | Success | Errors |
 |---|---|---|---|---|
-| GET `/listings/{listing}` | Anyone | none | 200 Listing | 404 when hidden, sold or deleted, except for its owner |
+| GET `/listings/{listing}` | Anyone | none | 200 Listing | 404 when hidden, sold, deleted or its seller is blocked, except for its owner |
 | POST `/listings` | Member | multipart `title`, `description`, `condition`, `price_centavos`, `category_id`, `photo` | 201 Listing | 401, 422 |
 | PATCH `/listings/{listing}` | Owner | any of those fields, plus `status` | 200 Listing | 401, 403, 404, 422 |
 | DELETE `/listings/{listing}` | Owner | none | 204 | 401, 403, 404 |
@@ -243,7 +244,7 @@ These tables already exist.
 
 | Table | Phase | Columns and rules |
 |---|---|---|
-| users | PH2 | Name, unique email, hashed password, `role` (`member` or `admin`, default `member`, never mass assignable), nullable `location` and `avatar_path` |
+| users | PH2 | Name, unique email, hashed password, `role` (`member` or `admin`, default `member`, never mass assignable), nullable `location`, `avatar_path` and `blocked_at` (set only by the admin) |
 | categories | PH4 | Name and unique slug. Seeded. Admin manages them in PH7. |
 | listings | PH4 | `user_id`, `category_id`, title, description, `condition` (`new`, `like_new`, `good`, `fair`), `price_centavos` as an unsigned integer, `status` (`available` or `sold`), `is_hidden` boolean for admin moderation, soft deletes. Index category and status. |
 | listing_images | PH4 | `listing_id`, storage `path` in `listing-photos`, `position` |
@@ -263,5 +264,5 @@ An upload belongs to its seller and stays private. Its candidates hold suggested
 - Store prices as whole centavos. ₱1,850 is stored as `185000`. Reject negative values.
 - Accepting a purchase request locks the listing row with `lockForUpdate()` inside a transaction. It checks the listing is still available, marks it sold and declines the other pending requests. Two sales of one item are impossible.
 - Listings with conversations or purchase requests are soft deleted so history survives. Other listings are deleted with their files.
-- Hidden, sold and soft-deleted listings never appear in the feed or the public API.
+- Hidden, sold and soft-deleted listings, and listings of a blocked seller, never appear in the feed or the public API.
 - Foreign keys enforce relationships. Policies enforce who may read or change each row. Check both.

@@ -25,6 +25,12 @@ class AuthenticatedSessionController extends Controller
 
         // Laravel runs this callback after checking the password and before signing in.
         $authenticated = $guard->attemptWhen($request->validated(), function (User $user) use (&$error): bool {
+            if ($user->isBlocked()) {
+                $error = 'This account has been blocked.';
+
+                return false;
+            }
+
             if (Gate::forUser($user)->allows('admin')) {
                 return true;
             }
