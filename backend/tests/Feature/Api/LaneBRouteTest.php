@@ -35,10 +35,6 @@ function laneBUrl(string $url): string
 }
 
 dataset('lane B member routes', [
-    ['PATCH', '/api/me/profile'],
-    ['POST', '/api/listings/{listing}/save'],
-    ['DELETE', '/api/listings/{listing}/save'],
-    ['GET', '/api/me/saves'],
     ['POST', '/api/listings/{listing}/conversations'],
     ['GET', '/api/conversations'],
     ['GET', '/api/conversations/{conversation}'],
@@ -73,5 +69,5 @@ it('answers 404 to a purchase request ID that is not a number', function () {
 it('accepts the profile update as a POST with a spoofed PATCH method', function () {
     $this->actingAs(User::factory()->create(), 'web')
         ->post('/api/me/profile', ['_method' => 'PATCH'], ['Accept' => 'application/json'])
-        ->assertStatus(501);
+        ->assertOk();
 });
