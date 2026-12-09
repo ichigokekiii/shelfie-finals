@@ -15,7 +15,13 @@
                     {{-- Prices are stored in centavos, so divide by 100 to show pesos. --}}
                     <td class="whitespace-nowrap">₱{{ number_format($listing->price_centavos / 100, 2) }}</td>
                     <td>{{ ucfirst($listing->status) }}</td>
-                    <td>{{ $listing->is_hidden ? 'Hidden' : 'Shown' }}</td>
+                    <td class="whitespace-nowrap">
+                        @if ($listing->seller->isBlocked())
+                            Seller blocked
+                        @else
+                            {{ $listing->is_hidden ? 'Hidden' : 'Shown' }}
+                        @endif
+                    </td>
                     <td>
                         <div class="relative flex items-center gap-2">
                             <form method="POST" action="{{ route($listing->is_hidden ? 'admin.listings.unhide' : 'admin.listings.hide', $listing) }}">

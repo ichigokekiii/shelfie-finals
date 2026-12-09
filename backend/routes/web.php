@@ -26,6 +26,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::patch('/listings/{listing}/unhide', [ListingController::class, 'unhide'])->name('listings.unhide');
         Route::delete('/listings/{listing}', [ListingController::class, 'destroy'])->name('listings.destroy');
         Route::get('/users', [UserController::class, 'index'])->name('users.index');
+        Route::patch('/users/{user}/block', [UserController::class, 'block'])->name('users.block');
+        Route::patch('/users/{user}/unblock', [UserController::class, 'unblock'])->name('users.unblock');
         Route::get('/api-docs', [ApiDocsController::class, 'index'])->name('api-docs');
     });
 
