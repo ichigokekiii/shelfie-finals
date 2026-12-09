@@ -70,7 +70,7 @@ Be honest about this if asked.
 - The code and settings are named "Qwen" (for example the file `QwenVision.php`), because we first planned to use the Qwen model.
 - We had no free Qwen access, so the team switched to **Meta Muse Ember**, a free model reached through a service called **OpenRouter**. Only the private settings file changed.
 - The real model was tried on one photo, three times, and found all 9 items each time. One photo is a very small test. A free model can also be slow or find nothing.
-- The practice setup in this handbook uses a **fake detector**. It returns the same four items (jacket, textbook, kettle, plant) for any photo, with no internet.
+- The demo uses **live OpenRouter detection** by default. Start it with `--fake` for offline practice. The fake detector returns the same jacket, textbook, kettle, and plant for every photo.
 - If detection fails, the seller draws the boxes by hand and can still publish.
 
 ### What is not finished or not tested
@@ -133,6 +133,8 @@ Start in the project folder.
     bash team-presentation/setup-demo.sh
     ```
 
+    Live detection needs the team's OpenRouter settings in `backend/.env`. Use `--fake` if you do not have them.
+
 2. In a second terminal, start React.
 
     ```bash
@@ -147,11 +149,12 @@ To stop, press `Ctrl+C` in both terminals.
 
 | Add this to the setup command | What changes |
 |---|---|
-| (nothing) | Wipes the demo data and starts fresh |
-| `--keep` | Keeps the data from last time |
+| (nothing) | Starts with fresh demo data and live OpenRouter detection |
+| `--keep` | Keeps the data from last time. Works with any detection mode. |
+| `--fake` | Returns the same four items for every photo without a provider key |
 | `--no-ai` | Photo detection fails on purpose, so you can practise drawing boxes |
 
-When you try the photo feature, upload `team-presentation/demo-shelf.png`. The fake detector's boxes are placed to match it.
+When practising with `--fake`, upload `team-presentation/demo-shelf.png`. The fake detector's boxes are placed to match it.
 
 ## Logins
 

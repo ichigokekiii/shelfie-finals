@@ -1,25 +1,32 @@
 #!/usr/bin/env bash
 # Starts a safe demo of Shelfie with known logins and sample listings.
 #
-#   bash team-presentation/setup-demo.sh           fresh demo data, then start Laravel
+#   bash team-presentation/setup-demo.sh           fresh demo data and live OpenRouter detection
+#   bash team-presentation/setup-demo.sh --fake    canned detection without a provider key
 #   bash team-presentation/setup-demo.sh --no-ai   photo detection fails on purpose
 #   bash team-presentation/setup-demo.sh --keep    restart without wiping the demo data
 #
-# It uses a throwaway SQLite file. It never touches the real (Supabase) database
-# and never calls a real AI. Change ports like this: API_PORT=8010 WEB_PORT=5180
+# It uses a throwaway SQLite file. It never touches the real (Supabase) database.
+# Change ports like this: API_PORT=8010 WEB_PORT=5180
 
 # Stop at the first command that fails.
 set -euo pipefail
 
 no_ai=false
+fake=false
 keep=false
 for option in "$@"; do
   case "$option" in
     --no-ai) no_ai=true ;;
+    --fake) fake=true ;;
     --keep) keep=true ;;
-    *) echo "Unknown option: $option (use --no-ai or --keep)"; exit 1 ;;
+    *) echo "Unknown option. Use --fake, --no-ai or --keep."; exit 1 ;;
   esac
 done
+if [ "$fake" = true ] && [ "$no_ai" = true ]; then
+  echo "Choose either --fake or --no-ai."
+  exit 1
+fi
 
 API_PORT="${API_PORT:-8000}"
 WEB_PORT="${WEB_PORT:-5173}"
@@ -31,11 +38,7 @@ export DB_CONNECTION=sqlite
 export DB_URL=
 export DB_DATABASE="${temp_folder%/}/shelfie-demo-$API_PORT.sqlite"
 export SHELFIE_STORAGE=local
-export SHELFIE_DETECTOR=fake
-export QWEN_API_KEY=
-# An address on your own laptop where nothing is listening.
-export QWEN_BASE_URL=http://127.0.0.1:9
-export QWEN_MODEL=demo-no-model
+export SHELFIE_DETECTOR=qwen
 export APP_ENV=local
 export APP_URL="http://localhost:$API_PORT"
 export SANCTUM_STATEFUL_DOMAINS="localhost:$WEB_PORT,127.0.0.1:$WEB_PORT"
@@ -48,9 +51,16 @@ export FILESYSTEM_DISK=local
 export ADMIN_EMAIL=admin@demo.test
 export ADMIN_PASSWORD='ShelfieAdmin2026!'
 
-if [ "$no_ai" = true ]; then
-  # Use the "real" detector with a blank key, so it fails before sending anything.
-  export SHELFIE_DETECTOR=qwen
+mode=live
+if [ "$fake" = true ]; then
+  mode=fake
+  export SHELFIE_DETECTOR=fake
+elif [ "$no_ai" = true ]; then
+  mode=off
+  # The live detector checks these settings before sending anything.
+  export QWEN_API_KEY=
+  export QWEN_BASE_URL=http://127.0.0.1:9
+  export QWEN_MODEL=demo-no-model
 fi
 
 cd "$here/../backend"
@@ -69,19 +79,42 @@ if lsof -nP -iTCP:"$API_PORT" -sTCP:LISTEN >/dev/null 2>&1; then
   stop "Port $API_PORT is already in use. Close the other server, or pick another port: API_PORT=8020 bash team-presentation/setup-demo.sh"
 fi
 
-# SAFETY CHECK: ask Laravel which database and photo storage it will really use.
-# Nothing is migrated or seeded unless the answer is the throwaway file on this laptop.
-actual="$(php artisan tinker --execute='echo implode("|", [
-    config("database.default"),
-    config("database.connections.sqlite.database"),
-    config("database.connections.sqlite.url") ?: "no-url",
-    config("filesystems.disks.uploads.driver"),
-    config("filesystems.disks.supabase.driver"),
-    app()->configurationIsCached() ? "cached" : "not-cached",
-]);')"
-expected="sqlite|$DB_DATABASE|no-url|local|local|not-cached"
-
-[ "$actual" = "$expected" ] || stop "Laravel is not pointing at the demo database, so nothing was changed."
+# Check Laravel's effective settings before any demo data or storage writes.
+actual="$(SHELFIE_DEMO_MODE="$mode" php artisan tinker --execute='
+    if (config("database.default") !== "sqlite"
+        || config("database.connections.sqlite.database") !== getenv("DB_DATABASE")
+        || config("database.connections.sqlite.url")
+        || config("filesystems.disks.uploads.driver") !== "local"
+        || config("filesystems.disks.supabase.driver") !== "local"
+        || app()->configurationIsCached()) {
+        echo "database";
+    } elseif (config("services.qwen.detector") !== getenv("SHELFIE_DETECTOR")) {
+        echo "detector";
+    } elseif (getenv("SHELFIE_DEMO_MODE") === "off") {
+        echo blank(config("services.qwen.key")) ? "ready" : "off";
+    } elseif (getenv("SHELFIE_DEMO_MODE") === "fake") {
+        echo "ready";
+    } else {
+        echo match (true) {
+            blank(config("services.qwen.key")) => "key",
+            rtrim((string) config("services.qwen.base_url"), "/") !== "https://openrouter.ai/api/v1" => "url",
+            config("services.qwen.model") !== "meta/muse-ember-1.1:free" => "model",
+            config("services.qwen.box_format") !== "thousand" => "box",
+            default => "ready",
+        };
+    }
+' 2>/dev/null)" || stop "Could not check the Laravel demo settings."
+case "$actual" in
+  ready) ;;
+  database) stop "Laravel is not pointing at the demo database, so nothing was changed." ;;
+  detector) stop "Laravel did not load the selected SHELFIE_DETECTOR." ;;
+  off) stop "Laravel did not clear QWEN_API_KEY for --no-ai." ;;
+  key) stop "Set QWEN_API_KEY for live OpenRouter detection, or use --fake." ;;
+  url) stop "Set QWEN_BASE_URL to https://openrouter.ai/api/v1, or use --fake." ;;
+  model) stop "Set QWEN_MODEL to meta/muse-ember-1.1:free, or use --fake." ;;
+  box) stop "Set QWEN_BOX_FORMAT to thousand, or use --fake." ;;
+  *) stop "Could not check the Laravel demo settings." ;;
+esac
 
 # Photos need this shortcut from public/storage to storage/app/public.
 if [ ! -e public/storage ]; then
@@ -120,12 +153,11 @@ Open a SECOND terminal and run:
 
 TEXT
 
-if [ "$no_ai" = true ]; then
-  echo "AI is OFF: finding items in a photo will fail, so you can try drawing the boxes."
-else
-  echo "AI is FAKE: every photo gets the same four items. Use team-presentation/demo-shelf.png"
-  echo "so the boxes land on the objects."
-fi
+case "$mode" in
+  live) echo "AI is LIVE: photos go to Meta Muse Ember through OpenRouter." ;;
+  fake) echo "AI is FAKE: every photo gets the same four items. Use team-presentation/demo-shelf.png so the boxes land on the objects." ;;
+  off) echo "AI is OFF: finding items in a photo will fail, so you can try drawing the boxes." ;;
+esac
 echo "Leave this terminal open. Press Ctrl+C to stop."
 echo
 

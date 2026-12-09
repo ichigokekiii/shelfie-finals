@@ -57,10 +57,10 @@ cd ../frontend
 npm install
 ```
 
-Every time you want to test, open a terminal in the project folder and run:
+For these test cases, open a terminal in the project folder and run:
 
 ```bash
-bash team-presentation/setup-demo.sh
+bash team-presentation/setup-demo.sh --fake
 ```
 
 It makes fresh practice data in a throwaway database on your laptop and starts the Laravel server. Leave that terminal open. In a second terminal run:
@@ -86,7 +86,7 @@ When a case needs two people at once, use a normal window for one and a private 
 
 If you see "Too many attempts", wait one minute. Shelfie allows five login tries per email per minute. To start over with clean data, press Ctrl+C in the first terminal and run the script again.
 
-The demo uses a fake AI. Every photo gets the same four answers (jacket, textbook, kettle, plant), so use the picture `team-presentation/demo-shelf.png` to make the boxes land on the objects.
+These cases use `--fake` so every photo gets the same four answers (jacket, textbook, kettle, plant). Use `team-presentation/demo-shelf.png` to make the boxes land on the objects. The normal demo command uses live OpenRouter detection with the team's provider settings.
 
 ## How to run the automated tests
 
@@ -191,7 +191,7 @@ bash team-presentation/setup-demo.sh --no-ai --keep
 4. Click **Next**.
 5. Replace the **Title** with "Hand drawn item". Type a description, choose Home and type 300 as the price.
 6. Click **Publish all**.
-7. Afterwards, press Ctrl+C and run `bash team-presentation/setup-demo.sh --keep` to turn the fake AI back on.
+7. Afterwards, press Ctrl+C and run `bash team-presentation/setup-demo.sh --fake --keep` to turn the fake AI back on.
 
 ### Expected result
 
