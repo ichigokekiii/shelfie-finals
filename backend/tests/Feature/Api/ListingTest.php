@@ -1,7 +1,9 @@
 <?php
 
 use App\Models\Category;
+use App\Models\Conversation;
 use App\Models\Listing;
+use App\Models\PurchaseRequest;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -121,3 +123,125 @@ it('rejects bad input with 422 and saves nothing', function (array $changes, str
     'GIF image' => [['photo' => UploadedFile::fake()->image('cat.gif')], 'photo'],
     'photo over 10 MB' => [['photo' => UploadedFile::fake()->image('big.jpg')->size(10241)], 'photo'],
 ]);
+
+// Update
+
+it('lets the owner update some fields', function () {
+    $listing = Listing::factory()->create(['title' => 'Old title', 'price_centavos' => 1000]);
+
+    $this->actingAs($listing->seller, 'web')
+        ->patchJson("/api/listings/{$listing->id}", ['title' => 'New title', 'status' => 'sold'])
+        ->assertOk()
+        ->assertJsonPath('data.title', 'New title')
+        ->assertJsonPath('data.status', 'sold')
+        ->assertJsonPath('data.price_centavos', 1000);
+});
+
+it('ignores a forged user_id and is_hidden on update', function () {
+    $listing = Listing::factory()->create(['is_hidden' => true]);
+    $other = User::factory()->create();
+
+    $this->actingAs($listing->seller, 'web')
+        ->patchJson("/api/listings/{$listing->id}", ['user_id' => $other->id, 'is_hidden' => false])
+        ->assertOk();
+
+    $listing->refresh();
+    expect($listing->user_id)->not->toBe($other->id)
+        ->and($listing->is_hidden)->toBeTrue();
+});
+
+it('replaces the photo when the owner sends a new one', function () {
+    $listing = Listing::factory()->create();
+    $old = $listing->images()->create(['path' => 'listings/old.jpg', 'position' => 0]);
+    Storage::disk('supabase')->put('listings/old.jpg', 'old');
+
+    // PHP reads files only from POST, so the browser sends _method=PATCH.
+    $this->actingAs($listing->seller, 'web')
+        ->post("/api/listings/{$listing->id}", [
+            '_method' => 'PATCH',
+            'photo' => UploadedFile::fake()->image('new.png'),
+        ], ['Accept' => 'application/json'])
+        ->assertOk();
+
+    $images = $listing->images()->get();
+    expect($images)->toHaveCount(1)
+        ->and($images[0]->id)->not->toBe($old->id);
+    Storage::disk('supabase')->assertMissing('listings/old.jpg');
+    Storage::disk('supabase')->assertExists($images[0]->path);
+});
+
+it('answers 403 when another member updates a listing', function () {
+    $listing = Listing::factory()->create(['title' => 'Mine']);
+
+    $this->actingAs(User::factory()->create(), 'web')
+        ->patchJson("/api/listings/{$listing->id}", ['title' => 'Stolen'])
+        ->assertForbidden();
+
+    expect($listing->fresh()->title)->toBe('Mine');
+});
+
+it('rejects bad update input with 422 and changes nothing', function (array $input, string $field) {
+    $listing = Listing::factory()->create(['title' => 'Same', 'price_centavos' => 1000]);
+
+    $this->actingAs($listing->seller, 'web')
+        ->patchJson("/api/listings/{$listing->id}", $input)
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors($field);
+
+    expect($listing->fresh()->only('title', 'price_centavos'))->toBe(['title' => 'Same', 'price_centavos' => 1000]);
+})->with([
+    'empty title' => [['title' => '', 'price_centavos' => 5], 'title'],
+    'negative price' => [['title' => 'Changed', 'price_centavos' => -1], 'price_centavos'],
+    'unknown status' => [['title' => 'Changed', 'status' => 'gone'], 'status'],
+    'unknown condition' => [['title' => 'Changed', 'condition' => 'broken'], 'condition'],
+]);
+
+// Delete
+
+it('deletes a listing without history and its photo files', function () {
+    $listing = Listing::factory()->create();
+    $listing->images()->create(['path' => 'listings/a.jpg', 'position' => 0]);
+    Storage::disk('supabase')->put('listings/a.jpg', 'photo');
+
+    $this->actingAs($listing->seller, 'web')
+        ->deleteJson("/api/listings/{$listing->id}")
+        ->assertNoContent();
+
+    expect(Listing::withTrashed()->find($listing->id))->toBeNull();
+    Storage::disk('supabase')->assertMissing('listings/a.jpg');
+});
+
+it('soft deletes a listing with history and keeps its photo', function (string $history) {
+    $listing = Listing::factory()->create();
+    $listing->images()->create(['path' => 'listings/a.jpg', 'position' => 0]);
+    Storage::disk('supabase')->put('listings/a.jpg', 'photo');
+    $history::factory()->for($listing)->create();
+
+    $this->actingAs($listing->seller, 'web')
+        ->deleteJson("/api/listings/{$listing->id}")
+        ->assertNoContent();
+
+    expect(Listing::find($listing->id))->toBeNull()
+        ->and(Listing::withTrashed()->find($listing->id)->trashed())->toBeTrue();
+    Storage::disk('supabase')->assertExists('listings/a.jpg');
+})->with([
+    'a conversation' => [Conversation::class],
+    'a purchase request' => [PurchaseRequest::class],
+]);
+
+it('answers 403 when another member deletes a listing', function () {
+    $listing = Listing::factory()->create();
+
+    $this->actingAs(User::factory()->create(), 'web')
+        ->deleteJson("/api/listings/{$listing->id}")
+        ->assertForbidden();
+
+    expect(Listing::find($listing->id))->not->toBeNull();
+});
+
+it('answers 401 to a guest on update and delete', function () {
+    $listing = Listing::factory()->create();
+
+    $this->patchJson("/api/listings/{$listing->id}", ['title' => 'x'])->assertUnauthorized();
+    $this->deleteJson("/api/listings/{$listing->id}")->assertUnauthorized();
+});

@@ -22,4 +22,15 @@ class ListingPolicy
             ? Response::allow()
             : Response::denyAsNotFound();
     }
+
+    // Only the owner may change or delete a listing. Returning false gives a 403.
+    public function update(User $user, Listing $listing): bool
+    {
+        return $user->id === $listing->user_id;
+    }
+
+    public function delete(User $user, Listing $listing): bool
+    {
+        return $user->id === $listing->user_id;
+    }
 }

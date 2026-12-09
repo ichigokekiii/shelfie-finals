@@ -32,9 +32,6 @@ function laneAUrl(string $url): string
 }
 
 dataset('lane A member routes', [
-    ['PATCH', '/api/listings/{listing}'],
-    ['DELETE', '/api/listings/{listing}'],
-    ['GET', '/api/me/listings'],
     ['POST', '/api/uploads'],
     ['GET', '/api/uploads/{upload}'],
     ['GET', '/api/uploads/{upload}/image'],

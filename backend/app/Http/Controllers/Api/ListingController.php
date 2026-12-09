@@ -4,11 +4,13 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreListingRequest;
+use App\Http\Requests\UpdateListingRequest;
 use App\Http\Resources\ListingResource;
 use App\Models\Listing;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 
 // Lane A owns this file. See handoff/API-CONTRACT.md.
 class ListingController extends Controller
@@ -41,14 +43,47 @@ class ListingController extends Controller
             ->setStatusCode(201);
     }
 
-    public function update(Listing $listing)
+    // UpdateListingRequest already checked that the signed-in user owns the listing.
+    public function update(UpdateListingRequest $request, Listing $listing)
     {
-        abort(501);
+        $oldPaths = $listing->images()->pluck('path')->all();
+        $newPhotoPath = $request->hasFile('photo')
+            ? $request->file('photo')->store('listings', 'supabase')
+            : null;
+
+        DB::transaction(function () use ($request, $listing, $newPhotoPath) {
+            // Only validated fields, so user_id and is_hidden cannot be changed here.
+            $listing->update($request->safe()->except('photo'));
+
+            if ($newPhotoPath !== null) {
+                $listing->images()->delete();
+                $listing->images()->create(['path' => $newPhotoPath, 'position' => 0]);
+            }
+        });
+
+        // Remove the old files only after the database change is saved.
+        if ($newPhotoPath !== null) {
+            Storage::disk('supabase')->delete($oldPaths);
+        }
+
+        return new ListingResource($this->loadForResource($listing, $request->user()->id));
     }
 
-    public function destroy(Listing $listing)
+    public function destroy(Request $request, Listing $listing)
     {
-        abort(501);
+        Gate::forUser($request->user())->authorize('delete', $listing);
+
+        if ($listing->conversations()->exists() || $listing->purchaseRequests()->exists()) {
+            // Soft delete: the row stays (with deleted_at set) so the history survives.
+            $listing->delete();
+        } else {
+            // Nothing points at it, so remove the row for good and then its photo files.
+            $paths = $listing->images()->pluck('path')->all();
+            $listing->forceDelete();
+            Storage::disk('supabase')->delete($paths);
+        }
+
+        return response()->noContent();
     }
 
     // Load what ListingResource shows, with only the viewer's own save.
