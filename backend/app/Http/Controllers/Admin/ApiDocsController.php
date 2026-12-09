@@ -53,7 +53,7 @@ class ApiDocsController extends Controller
                 'path' => '/api/listings/{listing}',
                 'summary' => 'Show one listing.',
                 'auth' => 'Anyone',
-                'errors' => '404 when hidden, sold or deleted, except for its owner',
+                'errors' => '404 when hidden, sold, deleted or its seller is blocked, except for its owner',
                 'request' => 'GET /api/listings/10',
                 'status' => '200 OK',
                 'response' => ['data' => $listing],

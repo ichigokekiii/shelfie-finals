@@ -21,11 +21,14 @@ class UserController extends Controller
     {
         abort_if($user->isAdmin(), 403);
 
-        // blocked_at is not fillable, so members cannot set it. forceFill() skips that guard.
-        $user->forceFill(['blocked_at' => now()])->save();
+        // A transaction saves both changes or neither.
+        DB::transaction(function () use ($user): void {
+            // blocked_at is not fillable, so members cannot set it. forceFill() skips that guard.
+            $user->forceFill(['blocked_at' => now()])->save();
 
-        // Sessions are stored in the database, so deleting their rows signs the member out everywhere.
-        DB::table(config('session.table'))->where('user_id', $user->id)->delete();
+            // Sessions are stored in the database, so deleting their rows signs the member out everywhere.
+            DB::table(config('session.table'))->where('user_id', $user->id)->delete();
+        });
 
         return back()->with('status', "Blocked {$user->name}.");
     }
