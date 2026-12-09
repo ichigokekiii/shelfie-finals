@@ -31,6 +31,7 @@ it('rejects a name that is taken or has no letters or numbers', function (string
     [' books ', 'A category with this name already exists.'],
     ['Books!', 'A category with this name already exists.'],
     ['!!!', 'Use at least one letter or number.'],
+    ['@', 'Use at least one letter or number.'],
 ]);
 
 it('rejects a missing, too long or non-text name', function (mixed $name) {
@@ -47,6 +48,17 @@ it('shows the error under the name field and keeps what was typed', function () 
         ->post('/admin/categories', ['name' => 'Books!'])
         ->assertSee('value="Books!"', false)
         ->assertSeeInOrder(['id="name"', 'id="name-error"', 'A category with this name already exists.'], false);
+});
+
+it('names each row\'s Edit and Delete after the category', function () {
+    Category::factory()->create(['name' => 'Toys', 'slug' => 'toys']);
+
+    $this->actingAs($this->admin)->get('/admin/categories')
+        ->assertSee([
+            '<div class="relative flex items-center gap-2">',
+            'Edit<span class="sr-only"> Toys</span>',
+            'Delete<span class="sr-only"> Toys</span>',
+        ], false);
 });
 
 it('shows the edit form with the current name', function () {

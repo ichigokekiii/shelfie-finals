@@ -14,7 +14,8 @@ class CategoryRequest extends FormRequest
         $name = $this->input('name');
 
         if (is_string($name)) {
-            $this->merge(['slug' => Str::slug($name)]);
+            // By default slug() spells "@" as "at". An empty dictionary turns that off.
+            $this->merge(['slug' => Str::slug($name, dictionary: [])]);
         }
     }
 

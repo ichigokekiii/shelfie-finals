@@ -102,6 +102,13 @@ it('answers 404 to a second delete', function (bool $hasHistory) {
     $this->actingAs($this->admin)->delete("/admin/listings/{$listing->id}")->assertNotFound();
 })->with(['soft deleted' => true, 'removed' => false]);
 
+it('answers 404 to hide and unhide on a soft-deleted listing', function (string $action) {
+    $listing = Listing::factory()->create();
+    $listing->delete();
+
+    $this->actingAs($this->admin)->patch("/admin/listings/{$listing->id}/{$action}")->assertNotFound();
+})->with(['hide', 'unhide']);
+
 it('offers hide or unhide, and delete, named after each listing', function () {
     $shown = Listing::factory()->create(['title' => 'Desk Lamp']);
     $hidden = Listing::factory()->create(['title' => 'Old Chair']);

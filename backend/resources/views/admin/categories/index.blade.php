@@ -32,14 +32,15 @@
                         @endif
                     </td>
                     <td>
-                        <div class="flex items-center gap-2">
-                            <a href="{{ route('admin.categories.edit', $category) }}" class="flex h-11 items-center rounded-full px-4 font-semibold hover:bg-stone-200/70 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand">Edit</a>
+                        {{-- "relative" keeps the hidden sr-only text inside the scrolling table. --}}
+                        <div class="relative flex items-center gap-2">
+                            <a href="{{ route('admin.categories.edit', $category) }}" class="flex h-11 items-center rounded-full px-4 font-semibold hover:bg-stone-200/70 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand">Edit<span class="sr-only"> {{ $category->name }}</span></a>
                             {{-- @js turns the text into a safe JavaScript string, even if the name has quotes. --}}
                             <form method="POST" action="{{ route('admin.categories.destroy', $category) }}" onsubmit="return confirm(@js('Delete '.$category->name.'?'))">
                                 @csrf
                                 {{-- HTML forms only send GET and POST, so Laravel reads the real method from this. --}}
                                 @method('DELETE')
-                                <x-admin-button variant="danger">Delete</x-admin-button>
+                                <x-admin-button variant="danger">Delete<span class="sr-only"> {{ $category->name }}</span></x-admin-button>
                             </form>
                         </div>
                     </td>
