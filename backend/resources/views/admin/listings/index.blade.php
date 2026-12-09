@@ -6,7 +6,7 @@
     @if ($listings->isEmpty())
         <p class="mt-6 border-y border-stone-200 py-8 text-stone-700">{{ $listings->total() ? 'No listings on this page.' : 'No listings yet.' }}</p>
     @else
-        <x-admin-table label="Listings" :columns="['Title', 'Seller', 'Category', 'Price', 'Status', 'Visibility']">
+        <x-admin-table label="Listings" :columns="['Title', 'Seller', 'Category', 'Price', 'Status', 'Visibility', 'Actions']">
             @foreach ($listings as $listing)
                 <tr>
                     <td class="min-w-40 font-semibold">{{ $listing->title }}</td>
@@ -16,6 +16,22 @@
                     <td class="whitespace-nowrap">₱{{ number_format($listing->price_centavos / 100, 2) }}</td>
                     <td>{{ ucfirst($listing->status) }}</td>
                     <td>{{ $listing->is_hidden ? 'Hidden' : 'Shown' }}</td>
+                    <td>
+                        <div class="relative flex items-center gap-2">
+                            <form method="POST" action="{{ route($listing->is_hidden ? 'admin.listings.unhide' : 'admin.listings.hide', $listing) }}">
+                                @csrf
+                                @method('PATCH')
+                                {{-- "sr-only" text is read by screen readers but not shown, so each row's button is distinct. --}}
+                                <x-admin-button>{{ $listing->is_hidden ? 'Unhide' : 'Hide' }}<span class="sr-only"> {{ $listing->title }}</span></x-admin-button>
+                            </form>
+                            {{-- @js turns the text into a safe JavaScript string, even if the title has quotes. --}}
+                            <form method="POST" action="{{ route('admin.listings.destroy', $listing) }}" onsubmit="return confirm(@js('Delete '.$listing->title.'?'))">
+                                @csrf
+                                @method('DELETE')
+                                <x-admin-button variant="danger">Delete<span class="sr-only"> {{ $listing->title }}</span></x-admin-button>
+                            </form>
+                        </div>
+                    </td>
                 </tr>
             @endforeach
         </x-admin-table>
