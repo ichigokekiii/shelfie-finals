@@ -4,6 +4,7 @@ use App\Models\Listing;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 uses(RefreshDatabase::class);
 
@@ -152,6 +153,41 @@ it('signs out a member who is blocked while signed in to the API', function () {
     $member->forceFill(['blocked_at' => null])->save();
     startNewRequest();
     $this->getJson('/api/user')->assertUnauthorized();
+});
+
+it('ends an idle member session on block, so unblocking does not restore it', function () {
+    config(['session.driver' => 'database']);
+    // The test app also remembers the session it loaded, so drop that with the guards.
+    $freshRequest = function (): void {
+        startNewRequest();
+        app('session')->forgetDrivers();
+        app()->forgetInstance('session.store');
+    };
+    $member = User::factory()->create();
+    $other = User::factory()->create();
+    DB::table('sessions')->insert(['id' => 'other-session', 'user_id' => $other->id, 'payload' => '', 'last_activity' => time()]);
+
+    $cookie = $this->withHeader('Origin', 'http://localhost:5173')
+        ->postJson('/api/login', ['email' => $member->email, 'password' => 'password'])
+        ->assertOk()
+        ->getCookie(config('session.cookie'), false)
+        ->getValue();
+    // The cookie goes on member requests only, never on the admin's.
+    $memberGetsUser = function () use ($cookie, $freshRequest) {
+        $freshRequest();
+
+        return $this->call('GET', '/api/user', [], [config('session.cookie') => $cookie], [], $this->transformHeadersToServerVars(['Accept' => 'application/json']));
+    };
+
+    $memberGetsUser->call($this)->assertOk();
+
+    foreach (['block', 'unblock'] as $action) {
+        $freshRequest();
+        $this->actingAs($this->admin)->patch("/admin/users/{$member->id}/{$action}")->assertRedirect();
+    }
+
+    $memberGetsUser->call($this)->assertUnauthorized();
+    $this->assertDatabaseHas('sessions', ['id' => 'other-session', 'user_id' => $other->id]);
 });
 
 it('signs out a blocked member on the web pages', function () {
