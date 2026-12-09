@@ -46,6 +46,11 @@ export default function AuthProvider({ children }) {
     setIsLoading(false)
   }
 
+  // Lets a screen, such as edit profile, replace the user after saving.
+  function updateUser(nextUser) {
+    setUser(nextUser)
+  }
+
   async function signIn(path, fields) {
     await getCsrfCookie()
     const response = await api.post(path, fields)
@@ -75,7 +80,7 @@ export default function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, isLoading, login, register, logout }}>
+    <AuthContext.Provider value={{ user, isLoading, login, register, logout, updateUser }}>
       {children}
     </AuthContext.Provider>
   )

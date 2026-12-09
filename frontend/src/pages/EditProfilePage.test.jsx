@@ -63,6 +63,7 @@ it('shows the server errors next to each field', async () => {
 
   expect(await screen.findByText('The name field is required.')).toBeInTheDocument()
   expect(screen.getByText('Bad image.')).toBeInTheDocument()
+  expect(screen.getByLabelText('Name')).toHaveAccessibleDescription('The name field is required.')
   expect(screen.getByRole('button', { name: 'Save changes' })).toBeEnabled()
 })
 

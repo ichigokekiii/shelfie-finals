@@ -32,6 +32,7 @@ function SelectorChecklist({ candidates, selection }) {
                 {candidate.label}
               </span>
               <input
+                id={`select-${candidate.id}`}
                 type="checkbox"
                 checked={selection.selectedIds.includes(candidate.id)}
                 onChange={() => selection.toggle(candidate.id)}

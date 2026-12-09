@@ -23,7 +23,7 @@ function userResponse(signedInUser = user) {
 }
 
 function AuthConsumer() {
-  const { user, isLoading, login, register, logout } = useAuth()
+  const { user, isLoading, login, register, logout, updateUser } = useAuth()
 
   return (
     <>
@@ -31,6 +31,7 @@ function AuthConsumer() {
       <button onClick={() => login(loginFields)}>Log in</button>
       <button onClick={() => register(registerFields)}>Create account</button>
       <button onClick={() => logout()}>Log out</button>
+      <button onClick={() => updateUser({ ...user, name: 'Ana Cruz' })}>Rename</button>
     </>
   )
 }
@@ -141,4 +142,13 @@ it('signs the user out when the unauthorized handler runs, and removes it on unm
 
   unmount()
   expect(setUnauthorizedHandler).toHaveBeenLastCalledWith(null)
+})
+
+it('changes the user everywhere after updateUser', async () => {
+  renderAuth()
+  expect(await screen.findByText('Ana')).toBeInTheDocument()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Rename' }))
+
+  expect(screen.getByRole('status')).toHaveTextContent('Ana Cruz')
 })

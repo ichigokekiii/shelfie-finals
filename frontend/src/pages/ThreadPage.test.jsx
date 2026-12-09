@@ -161,3 +161,27 @@ it('shows the not-found page when the server says 404 for a chat', async () => {
 
   expect(screen.getByRole('heading', { level: 1, name: 'Page not found' })).toBeInTheDocument()
 })
+
+it('keeps a just-sent message when a poll that started before the send answers late', async () => {
+  const sent = { id: 40, body: 'Friday works', is_mine: true, created_at: '2026-12-09T10:05:00Z' }
+  sendMessage.mockResolvedValue(sent)
+  renderAt('/messages/7')
+  await tick(0)
+
+  // The next poll is slow and its answer does not include the new message.
+  let answerPoll
+  getConversation.mockReturnValueOnce(new Promise((resolve) => { answerPoll = resolve }))
+  await tick(5000)
+
+  fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'Friday works' } })
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+  })
+  expect(screen.getByText('Friday works')).toBeInTheDocument()
+
+  await act(async () => {
+    answerPoll({ ...conversation, messages })
+  })
+
+  expect(screen.getByText('Friday works')).toBeInTheDocument()
+})

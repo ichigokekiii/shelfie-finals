@@ -140,13 +140,13 @@ it('asks to buy once and then shows Request sent', async () => {
   expect(createPurchaseRequest).toHaveBeenCalledWith(1)
 })
 
-it('says the item is no longer available on a 409', async () => {
+it('explains a 409 as sold or already requested', async () => {
   createPurchaseRequest.mockRejectedValue({ response: { status: 409 } })
   renderListing(1)
 
   fireEvent.click(screen.getByRole('button', { name: 'Ask to buy' }))
 
-  expect(await screen.findByRole('alert')).toHaveTextContent('This item is no longer available')
+  expect(await screen.findByRole('alert')).toHaveTextContent('This item is sold or you already sent a request.')
   expect(screen.queryByRole('button', { name: 'Request sent' })).not.toBeInTheDocument()
 })
 

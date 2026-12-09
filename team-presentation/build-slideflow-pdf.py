@@ -10,20 +10,18 @@ chrome = os.environ.get("CHROME", "/Applications/Google Chrome.app/Contents/MacO
 # Screenshots to place at the end of each slide: (file, caption).
 shots = {
     1: [("s01-landing.jpg", "Landing page, signed out (reference size)")],
-    3: [("s09-profile-menu.jpg", "Profile menu after login")],
-    9: [("s16-member-403-1280.png", "A member opening /admin gets the 403 page")],
-    10: [("s10-register-1280.png", "Register"), ("s10-duplicate-email-1280.png", "Duplicate email error"),
-         ("s10-wrong-password-1280.png", "Wrong password error"), ("s10-after-reload-1280.png", "Still signed in after reload")],
-    11: [("s11-sell-step1-select.jpg", "Step 1: select items (sample data)"), ("s11-sell-step2-details.jpg", "Step 2: edit each item (sample data)")],
-    12: [("s12-feed.jpg", "Feed (sample data)"), ("s12-listing-detail.jpg", "Listing page (sample data)"), ("s12-seller-profile.jpg", "Seller profile (sample data)")],
-    13: [("s13-inbox.jpg", "Inbox (sample data)"), ("s13-thread.jpg", "Thread (sample data)"), ("s13-purchase-requests.jpg", "Purchase requests (sample data)")],
-    14: [("s14-my-listings.jpg", "My profile, Listings tab (sample data)")],
-    15: [("s15-admin-dashboard.jpg", "Admin dashboard"), ("s15-admin-categories.jpg", "Categories (ph7-admin)"),
+    6: [("s10-register-1280.png", "Register"), ("s10-duplicate-email-1280.png", "Duplicate email error"),
+        ("s10-wrong-password-1280.png", "Wrong password error"), ("s10-after-reload-1280.png", "Still signed in after reload"),
+        ("s16-member-403-1280.png", "A member opening /admin gets 403"), ("s16-admin-login-1280.png", "Admin login")],
+    7: [("s11-sell-step1-select.jpg", "Step 1: select items (sample data)"), ("s11-sell-step2-details.jpg", "Step 2: edit each item (sample data)")],
+    8: [("s12-feed.jpg", "Feed (sample data)"), ("s12-listing-detail.jpg", "Listing page (sample data)"),
+        ("s18-feed-375.jpg", "Phone, 375 px"), ("s18-components-768.jpg", "Tablet, 768 px"), ("s18-feed-1280.jpg", "Desktop, 1280 px")],
+    9: [("s13-inbox.jpg", "Inbox (sample data)"), ("s13-thread.jpg", "Thread (sample data)"),
+        ("s13-purchase-requests.jpg", "Purchase requests (sample data)"), ("s14-my-listings.jpg", "Profile, Listings tab (sample data)")],
+    10: [("s15-admin-dashboard.jpg", "Admin dashboard"), ("s15-admin-categories.jpg", "Categories (ph7-admin)"),
          ("s15-admin-listings.jpg", "Listings with Hide and Delete (ph7-admin)"), ("s15-admin-users-blocked.jpg", "Users with Block (ph7-admin)"),
          ("s15-blocked-login-375.jpg", "Blocked member refused at login, 375 px")],
-    16: [("s16-admin-login-1280.png", "Admin login"), ("s16-member-403-1280.png", "Member gets 403")],
-    17: [("s17-admin-api-docs.jpg", "Blade API docs page")],
-    18: [("s18-feed-375.jpg", "Phone, 375 px"), ("s18-components-768.jpg", "Tablet, 768 px"), ("s18-feed-1280.jpg", "Desktop, 1280 px")],
+    11: [("s17-admin-api-docs.jpg", "Blade API docs page")],
 }
 
 def flow(steps):
@@ -31,12 +29,12 @@ def flow(steps):
     return f'<div class="flow">{cells}</div>'
 
 diagrams = {
-    5: flow(["Seller uploads one photo", "Qwen suggests items with boxes", "Seller picks, edits, publishes",
+    3: flow(["Seller uploads one photo", "Qwen suggests items with boxes", "Seller picks, edits, publishes",
              "Buyer saves and messages", "Purchase request, seller accepts", "Admin moderates"]),
-    7: '<div class="flow">' + '<span class="arrow">&rarr;</span>'.join(
+    4: '<div class="flow">' + '<span class="arrow">&rarr;</span>'.join(
         f'<div class="step small">{t}</div>' for t in
         ["Browser: React :5173", "Vite proxy /api", "Laravel route", "Controller", "Form Request", "Gate", "Eloquent + DB", "API Resource (JSON)"]) + '</div>',
-    8: '<div class="er">users &rarr; listings &rarr; listing_images<br>'
+    5: '<div class="er">users &rarr; listings &rarr; listing_images<br>'
        'listings &larr; categories<br>'
        'listings &rarr; saves, conversations (&rarr; messages), purchase_requests<br>'
        'users &rarr; uploads &rarr; detection_candidates</div>',
@@ -56,7 +54,7 @@ for part in parts[1:]:
         extra += '\n\n<div class="figs">' + "".join(
             f'<figure><img src="{os.path.join(here, "screenshots", f)}"><figcaption>{c}</figcaption></figure>' for f, c in shots[n]
         ) + "</div>\n"
-    out.append(body + extra + "\n")
+    out.append(body + extra + "\n\n")
 combined = "".join(out)
 
 # Pandoc needs a blank line before a list or table that follows a text line.

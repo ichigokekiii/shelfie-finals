@@ -25,6 +25,6 @@ hr { display: none; }
 .step.small { font-size: 8pt; padding: 2mm; }
 .er { background: #f1f5f0; border: 1.5px solid #1f5c3a; border-radius: 2mm; padding: 3mm 4mm; font-family: Menlo, monospace; font-size: 8.5pt; line-height: 1.8; margin: 4mm 0; }
 .figs { display: flex; flex-wrap: wrap; gap: 4mm; margin-top: 4mm; page-break-inside: avoid; }
-figure { margin: 0; flex: 1 1 44%; max-width: 48%; }
+figure { margin: 0; flex: 0 0 31%; max-width: 31%; }
 figure img { width: 100%; border: 1px solid #d6d3d1; border-radius: 1.5mm; }
 figcaption { font-size: 8pt; color: #57534e; margin-top: 1mm; }

@@ -4,6 +4,8 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import { markListingSold } from '../api/listings'
 import { updatePurchaseRequest } from '../api/purchaseRequests'
 import AuthContext from '../auth/AuthContext'
+import MyListings from '../components/profile/MyListings'
+import PurchaseRequests from '../components/profile/PurchaseRequests'
 import MyProfilePage from './MyProfilePage'
 
 vi.mock('../api/listings', () => ({ markListingSold: vi.fn() }))
@@ -112,4 +114,37 @@ it('shows the email on the about tab', () => {
   renderAt('/me/about')
 
   expect(screen.getByText('dee@example.com')).toBeInTheDocument()
+})
+
+it('shows new listings and requests when the data changes', () => {
+  const first = { id: 1, title: 'First thing', status: 'available', price_centavos: 100, image_url: '', is_owner: true, images: [], seller: { id: 4, name: 'Dee' }, condition: 'good', category: { name: 'Home' } }
+  const second = { ...first, id: 2, title: 'Second thing' }
+  const { rerender } = render(
+    <MemoryRouter>
+      <MyListings listings={[first]} />
+    </MemoryRouter>,
+  )
+  expect(screen.getByRole('heading', { name: 'First thing' })).toBeInTheDocument()
+
+  rerender(
+    <MemoryRouter>
+      <MyListings listings={[second]} />
+    </MemoryRouter>,
+  )
+  expect(screen.getByRole('heading', { name: 'Second thing' })).toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: 'First thing' })).not.toBeInTheDocument()
+
+  const request = (id, name) => ({ id, status: 'pending', buyer: { name }, listing: { id: 1, title: 'X', price_centavos: 100, image_url: '' } })
+  const view = render(
+    <MemoryRouter>
+      <PurchaseRequests incoming={[request(1, 'Ann')]} outgoing={[]} />
+    </MemoryRouter>,
+  )
+  view.rerender(
+    <MemoryRouter>
+      <PurchaseRequests incoming={[request(2, 'Bob')]} outgoing={[]} />
+    </MemoryRouter>,
+  )
+  expect(screen.getByRole('button', { name: "Accept Bob's request" })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: "Accept Ann's request" })).not.toBeInTheDocument()
 })

@@ -5,7 +5,13 @@ import { sampleUpload } from '../../sample/upload'
 import SelectItems from './SelectItems'
 
 beforeAll(() => {
-  window.PointerEvent = class PointerEvent extends MouseEvent {}
+  window.PointerEvent = class PointerEvent extends MouseEvent {
+    constructor(type, init = {}) {
+      super(type, init)
+      this.isPrimary = init.isPrimary ?? true
+      this.pointerId = init.pointerId ?? 1
+    }
+  }
 })
 
 function renderSelector(onNext = vi.fn()) {
@@ -70,4 +76,13 @@ it('can turn drawing off again', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Add a box by hand' }))
   fireEvent.click(screen.getByRole('button', { name: 'Stop drawing' }))
   expect(screen.queryByLabelText(/drawing area/i)).not.toBeInTheDocument()
+})
+
+it('moves focus to the new checkbox after a keyboard box is kept', () => {
+  renderSelector()
+  fireEvent.click(screen.getByRole('button', { name: 'Add a box by hand' }))
+  const layer = screen.getByLabelText(/drawing area/i)
+  fireEvent.keyDown(layer, { key: 'Enter' })
+  fireEvent.keyDown(layer, { key: 'Enter' })
+  expect(screen.getByRole('checkbox', { name: /drawn by hand/i })).toHaveFocus()
 })

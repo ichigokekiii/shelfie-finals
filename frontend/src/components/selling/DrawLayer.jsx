@@ -19,15 +19,31 @@ function toStyle(box) {
 // or use the keyboard: Enter adds a box in the middle, arrow keys move it, Shift plus arrow
 // keys resize it, Enter keeps it, and Delete or Escape throws it away.
 function DrawLayer({ onAddBox, disabled }) {
+  // The surface is its own component, so turning drawing off clears a drag in progress.
+  if (disabled) {
+    return null
+  }
+  return <DrawSurface onAddBox={onAddBox} />
+}
+
+function percent(fraction) {
+  return `${Math.round(fraction * 100)}%`
+}
+
+function describe(box) {
+  return `Box: ${percent(box.x)} from the left, ${percent(box.y)} from the top, ${percent(box.width)} wide and ${percent(box.height)} tall.`
+}
+
+function DrawSurface({ onAddBox }) {
   // The point where the drag started and where it is now, both in fractions of the photo.
   const [drag, setDrag] = useState(null)
   const [keyboardBox, setKeyboardBox] = useState(null)
 
-  if (disabled) {
-    return null
-  }
-
   function handlePointerDown(event) {
+    // Only the first finger or the left mouse button draws. A second finger or a right click does not.
+    if (!event.isPrimary || event.button !== 0) {
+      return
+    }
     const point = pointToFraction(event, event.currentTarget.getBoundingClientRect())
     // Pointer capture keeps the move and up events coming even if the finger leaves the layer.
     event.currentTarget.setPointerCapture?.(event.pointerId)
@@ -62,9 +78,13 @@ function DrawLayer({ onAddBox, disabled }) {
         setKeyboardBox(CENTRED_BOX)
         return
       }
-      onAddBox(keyboardBox)
+      onAddBox(keyboardBox, { byKeyboard: true })
       setKeyboardBox(null)
       return
+    }
+
+    if (event.key === 'Escape') {
+      setDrag(null)
     }
 
     if (!keyboardBox) {
@@ -114,6 +134,13 @@ function DrawLayer({ onAddBox, disabled }) {
       onBlur={() => setKeyboardBox(null)}
       className="absolute inset-0 cursor-crosshair touch-none rounded-xl bg-ink/20 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-ink"
     >
+      <p className="pointer-events-none absolute inset-x-2 top-2 rounded bg-white/90 px-2 py-1 text-xs text-ink">
+        Drag to draw a box. With a keyboard, press Enter, then use the arrow keys to move it and Shift plus arrow keys to resize it. Press Enter to keep it.
+      </p>
+      {/* Screen readers hear the box position and size after each key press. */}
+      <p role="status" className="sr-only">
+        {keyboardBox ? describe(keyboardBox) : ''}
+      </p>
       {previewBox && (
         <div
           data-testid={keyboardBox ? 'keyboard-box' : 'drag-box'}

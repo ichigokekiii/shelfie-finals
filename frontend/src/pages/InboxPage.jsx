@@ -5,6 +5,7 @@ import ConversationList from '../components/messages/ConversationList'
 import { sampleConversations } from '../sample/messages'
 
 export default function InboxPage() {
+  // Sample data here is removed when the screen is connected to the API.
   // Starts on the sample list. The real list replaces it as soon as the server answers.
   const [conversations, setConversations] = useState(sampleConversations)
 

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Button from '../Button'
 import SelectorBar from './SelectorBar'
 import SelectorChecklist from './SelectorChecklist'
@@ -14,9 +14,23 @@ function SelectItems({ upload, initialSelectedIds, initialDrawn, startDrawing = 
   const selection = useSelection(upload.candidates, initialSelectedIds, initialDrawn)
   const [isDrawing, setIsDrawing] = useState(startDrawing)
 
-  function handleAddBox(box) {
-    selection.addDrawn(box)
+  // After a keyboard box is kept, the drawing layer disappears and takes the focus with it.
+  // This sends the focus to the new checkbox, so a keyboard user does not start at the top.
+  const [focusId, setFocusId] = useState(null)
+
+  useEffect(() => {
+    if (focusId) {
+      document.getElementById(`select-${focusId}`)?.focus()
+      setFocusId(null)
+    }
+  }, [focusId])
+
+  function handleAddBox(box, options) {
+    const id = selection.addDrawn(box)
     setIsDrawing(false)
+    if (options?.byKeyboard) {
+      setFocusId(id)
+    }
   }
 
   return (

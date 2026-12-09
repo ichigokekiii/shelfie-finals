@@ -64,7 +64,7 @@ function EditProfileForm({ user }) {
     try {
       const savedUser = await updateProfile({ name, location, avatar })
       // Tell the rest of the app about the new name and photo.
-      updateUser?.(savedUser)
+      updateUser(savedUser)
       navigate('/me/about')
     } catch (error) {
       const result = readServerErrors(error)

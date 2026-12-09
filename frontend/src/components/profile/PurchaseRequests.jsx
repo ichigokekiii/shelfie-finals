@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { updatePurchaseRequest } from '../../api/purchaseRequests'
 import Button from '../Button'
 import ErrorMessage from '../ErrorMessage'
@@ -10,6 +10,12 @@ function PurchaseRequests({ incoming: firstIncoming, outgoing: firstOutgoing }) 
   const [outgoing, setOutgoing] = useState(firstOutgoing)
   const [busyId, setBusyId] = useState(null)
   const [error, setError] = useState('')
+
+  // When the parent sends new lists, such as after loading from the server, show those.
+  useEffect(() => {
+    setIncoming(firstIncoming)
+    setOutgoing(firstOutgoing)
+  }, [firstIncoming, firstOutgoing])
 
   // status is 'accepted' or 'declined' for the seller, 'cancelled' for the buyer.
   async function answer(request, status, setList) {

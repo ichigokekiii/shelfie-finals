@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { detectItems, getUpload, uploadPhoto } from '../api/uploads'
 import { sampleUpload } from '../sample/upload'
@@ -176,4 +176,54 @@ it('resumes an unfinished upload from the address', async () => {
 it('keeps the demo addresses working', () => {
   renderPage('/sell?state=nothing')
   expect(screen.getByRole('heading', { level: 1, name: 'No items found' })).toBeInTheDocument()
+})
+
+it('restores ticks, drawn boxes and drafts when coming back from step 2', () => {
+  const hand = { id: 'hand-1', label: 'Drawn by hand', source: 'manual', box: { x: 0.1, y: 0.1, width: 0.2, height: 0.2 } }
+  const state = {
+    upload: detected,
+    selectedIds: [20, 'hand-1'],
+    drawn: [hand],
+    drafts: { 20: { title: 'Denim jacket' } },
+    boxes: { 20: { x: 0.06, y: 0.25, width: 0.3, height: 0.5 } },
+  }
+  function Probe() {
+    return <pre data-testid="probe">{JSON.stringify(useLocation().state)}</pre>
+  }
+  render(
+    <MemoryRouter initialEntries={[{ pathname: '/sell', state }]}>
+      <Routes>
+        <Route path="/sell" element={<SellPage />} />
+        <Route path="/sell/details" element={<Probe />} />
+      </Routes>
+    </MemoryRouter>,
+  )
+
+  expect(screen.getByText('2 of 5 selected')).toBeInTheDocument()
+  expect(screen.getByRole('checkbox', { name: 'jacket' })).toBeChecked()
+  expect(screen.getByRole('checkbox', { name: 'kettle' })).not.toBeChecked()
+  expect(screen.getByRole('checkbox', { name: /drawn by hand/i })).toBeChecked()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+
+  const sent = JSON.parse(screen.getByTestId('probe').textContent)
+  expect(sent.selectedIds).toEqual([20, 'hand-1'])
+  expect(sent.drawn).toEqual([hand])
+  expect(sent.drafts).toEqual(state.drafts)
+  expect(sent.boxes).toEqual(state.boxes)
+  expect(sent.upload.id).toBe(9)
+})
+
+it('clears the 15 second timer when detecting is left', async () => {
+  vi.useFakeTimers()
+  uploadPhoto.mockResolvedValue({ id: 9, status: 'uploaded', image_url: '/x.jpg', candidates: [] })
+  detectItems.mockReturnValue(new Promise(() => {}))
+  renderPage()
+  choose(goodFile())
+  await act(async () => {})
+  expect(vi.getTimerCount()).toBe(1)
+
+  fireEvent.click(screen.getByRole('button', { name: 'Upload a different photo' }))
+
+  expect(vi.getTimerCount()).toBe(0)
 })

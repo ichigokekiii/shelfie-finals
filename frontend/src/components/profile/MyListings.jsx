@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { markListingSold } from '../../api/listings'
 import Button from '../Button'
@@ -12,6 +12,11 @@ function MyListings({ listings: firstListings }) {
   const [listings, setListings] = useState(firstListings)
   const [busyId, setBusyId] = useState(null)
   const [error, setError] = useState('')
+
+  // When the parent sends a new list, such as after loading from the server, show that one.
+  useEffect(() => {
+    setListings(firstListings)
+  }, [firstListings])
 
   async function handleMarkSold(listing) {
     setBusyId(listing.id)

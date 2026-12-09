@@ -11,7 +11,9 @@ function checkListingField(name, value) {
     return ''
   }
 
-  const isMissing = name === 'price_pesos' ? !(Number(value) > 0) : String(value).trim() === ''
+  // A price must be at least 1 centavo, so 0.001 pesos (which rounds to 0 centavos) is refused.
+  const isMissing =
+    name === 'price_pesos' ? !(Math.round(Number(value) * 100) >= 1) : String(value).trim() === ''
 
   return isMissing ? messages[name] : ''
 }

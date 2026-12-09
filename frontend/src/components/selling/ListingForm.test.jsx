@@ -223,3 +223,45 @@ it('rejects a photo of the wrong type with a message', () => {
 
   expect(screen.getByLabelText(/^Photo/)).toHaveAccessibleDescription('Choose a JPEG or PNG up to 10 MB.')
 })
+
+it.each([['0'], ['-5'], ['abc'], ['0.001']])('rejects the price "%s" without sending a request', (price) => {
+  renderForm()
+  fillNewForm()
+  fireEvent.change(screen.getByLabelText('Price in pesos'), { target: { value: price } })
+
+  fireEvent.click(screen.getByRole('button', { name: 'Publish' }))
+
+  expect(screen.getByLabelText('Price in pesos')).toHaveAccessibleDescription('Enter a price above 0.')
+  expect(createListing).not.toHaveBeenCalled()
+})
+
+it('accepts 12.50 pesos as a valid price', async () => {
+  createListing.mockResolvedValue({ ...ownListing, id: 40 })
+  renderForm()
+  fillNewForm()
+  fireEvent.change(screen.getByLabelText('Price in pesos'), { target: { value: '12.50' } })
+
+  fireEvent.click(screen.getByRole('button', { name: 'Publish' }))
+
+  expect(await screen.findByText('Listing saved')).toBeInTheDocument()
+  expect(createListing).toHaveBeenCalledWith(expect.objectContaining({ price: '12.50' }))
+})
+
+it('moves focus to the message after marking as sold', async () => {
+  markListingSold.mockResolvedValue({ ...ownListing, status: 'sold' })
+  renderForm({ listing: ownListing })
+
+  fireEvent.click(screen.getByRole('button', { name: 'Mark as sold' }))
+
+  expect(await screen.findByText('Marked as sold')).toHaveFocus()
+})
+
+it('moves focus to the error message when a delete fails', async () => {
+  deleteListing.mockRejectedValue(new Error('Network Error'))
+  renderForm({ listing: ownListing })
+
+  fireEvent.click(screen.getByRole('button', { name: 'Delete listing' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Yes, delete it' }))
+
+  expect(await screen.findByRole('alert')).toHaveFocus()
+})

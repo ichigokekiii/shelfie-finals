@@ -4,7 +4,7 @@ Files for the two teammates who build the PowerPoint.
 
 | File | What it is |
 |---|---|
-| [SLIDE-FLOW.md](SLIDE-FLOW.md) | 24 slides. Each has a title, what it is about, speaker text to paste, and what to show with the steps to reach it. Starts with a rubric map. |
+| [SLIDE-FLOW.md](SLIDE-FLOW.md) | 14 slides (about 12 minutes). Each has a title, what it is about, speaker text to paste, and what to show with the steps to reach it. Starts with a rubric map. |
 | [SLIDE-FLOW.pdf](SLIDE-FLOW.pdf) | The same slide flow as a PDF, with the screenshots and simple diagrams placed on each slide and colored status tags. Rebuild with `python3 build-slideflow-pdf.py`. |
 | [SHELFIE-HANDBOOK.pdf](SHELFIE-HANDBOOK.pdf) | A handbook of the whole system for readers new to Laravel and React. Read it before the slide flow. |
 | `handbook/handbook.md` | The source of the PDF. |

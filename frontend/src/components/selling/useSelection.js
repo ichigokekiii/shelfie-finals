@@ -1,13 +1,19 @@
 import { useRef, useState } from 'react'
 
+// "hand-3" has the number 3. No boxes gives 0.
+function highestDrawnNumber(drawn) {
+  return Math.max(0, ...drawn.map((item) => Number(item.id.replace('hand-', ''))))
+}
+
 // The items found in the photo, the boxes drawn by hand, the ticked items and the highlighted row.
 function useSelection(foundCandidates, initialSelectedIds, initialDrawn = []) {
   const [drawn, setDrawn] = useState(initialDrawn)
   const [selectedIds, setSelectedIds] = useState(initialSelectedIds)
   // The item whose row is hovered or focused, so its outline can stand out.
   const [highlightedId, setHighlightedId] = useState(null)
-  // Gives each drawn box its own id, even after another one was removed.
-  const nextDrawnNumber = useRef(initialDrawn.length + 1)
+  // Gives each drawn box its own id, even after another one was removed. It starts above the
+  // highest number already used, because the selector can open again with some boxes missing.
+  const nextDrawnNumber = useRef(highestDrawnNumber(initialDrawn) + 1)
 
   const candidates = [...foundCandidates, ...drawn]
 
@@ -34,6 +40,7 @@ function useSelection(foundCandidates, initialSelectedIds, initialDrawn = []) {
     nextDrawnNumber.current += 1
     setDrawn([...drawn, { id, label: 'Drawn by hand', source: 'manual', box }])
     setSelectedIds([...selectedIds, id])
+    return id
   }
 
   function removeDrawn(id) {

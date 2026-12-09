@@ -61,3 +61,13 @@ it('shows a general message for other failures', async () => {
 
   expect(await screen.findByRole('alert')).toHaveTextContent('Could not send')
 })
+
+it('counts the length of the trimmed text, as sent', async () => {
+  const onSend = vi.fn().mockResolvedValue()
+  render(<MessageComposer onSend={onSend} />)
+
+  type(`  ${'a'.repeat(2000)}  `)
+  fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+
+  await waitFor(() => expect(onSend).toHaveBeenCalledWith('a'.repeat(2000)))
+})

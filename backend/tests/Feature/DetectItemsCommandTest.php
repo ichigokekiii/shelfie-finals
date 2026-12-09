@@ -38,13 +38,31 @@ it('sends the photo to Qwen and prints the items as JSON', function () {
     expect($result['model'])->toBe('test-model');
     expect($result['width'])->toBe(800);
     expect($result['height'])->toBe(600);
-    expect($result['items'])->toBe([['label' => 'kettle', 'box' => [10, 20, 200, 300]]]);
+    expect($result['items'])->toBe([['label' => 'kettle', 'box' => ['x' => 0.0125, 'y' => 0.0333, 'width' => 0.2375, 'height' => 0.4667]]]);
     expect($result['seconds'])->toBeGreaterThanOrEqual(0);
 
     Http::assertSent(fn ($request) => $request->url() === 'https://qwen.test/v1/chat/completions'
         && $request->hasHeader('Authorization', 'Bearer test-key')
         && $request['model'] === 'test-model'
         && str_starts_with($request['messages'][0]['content'][0]['image_url']['url'], 'data:image/jpeg;base64,'));
+});
+
+it('prints the corners exactly as the model gave them with --raw', function () {
+    qwenReplies('[{"label":"kettle","box":[10,20,200,300]}]');
+
+    expect(Artisan::call('shelfie:detect', ['path' => $this->photo, '--raw' => true]))->toBe(0);
+
+    expect(json_decode(Artisan::output(), true)['items'])->toBe([['label' => 'kettle', 'box' => [10, 20, 200, 300]]]);
+});
+
+it('prints the canned items in fake mode without a key or a network call', function () {
+    config(['services.qwen.detector' => 'fake', 'services.qwen.key' => null]);
+    Http::fake();
+
+    expect(Artisan::call('shelfie:detect', ['path' => $this->photo]))->toBe(0);
+
+    expect(json_decode(Artisan::output(), true)['items'][0]['label'])->toBe('jacket');
+    Http::assertNothingSent();
 });
 
 it('fails readably when Qwen answers with an error', function () {

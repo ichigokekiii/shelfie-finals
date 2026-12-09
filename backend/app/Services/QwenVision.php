@@ -5,6 +5,7 @@ namespace App\Services;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
+use InvalidArgumentException;
 use RuntimeException;
 
 // All the talking to the Qwen API lives here.
@@ -18,12 +19,45 @@ class QwenVision
         .'Use whole numbers.';
 
     /**
+     * Find the items in the photo.
+     * Boxes are fractions of the photo from 0 to 1, ready for the screens.
+     * SHELFIE_DETECTOR=fake returns canned items and never touches the key or the network.
+     *
+     * @return array<int, array{label: string, box: array{x: float, y: float, width: float, height: float}}>
+     */
+    public function detect(string $imagePath): array
+    {
+        if (config('services.qwen.detector') === 'fake') {
+            return self::cannedItems();
+        }
+
+        // Check the setting first, so a typo does not waste a paid call.
+        $format = config('services.qwen.box_format', 'pixels');
+        self::checkFormat($format);
+
+        $raw = $this->detectRaw($imagePath);
+        [$width, $height] = getimagesize($imagePath);
+        $items = [];
+
+        foreach ($raw as $item) {
+            $box = self::toFractions($item['box'], $width, $height, $format);
+
+            // A box with no area cannot be shown, so leave it out.
+            if ($box !== []) {
+                $items[] = ['label' => $item['label'], 'box' => $box];
+            }
+        }
+
+        return $items;
+    }
+
+    /**
      * Ask Qwen which items are in the photo.
-     * Boxes are returned exactly as the model gave them.
+     * Boxes are returned exactly as the model gave them: [x1, y1, x2, y2].
      *
      * @return array<int, array{label: string, box: array<int, int>}>
      */
-    public function detect(string $imagePath): array
+    public function detectRaw(string $imagePath): array
     {
         $this->checkSettings();
         $type = $this->checkPhoto($imagePath);
@@ -36,6 +70,49 @@ class QwenVision
         } catch (RuntimeException $problem) {
             throw $this->keepReply($reply, $problem->getMessage());
         }
+    }
+
+    /**
+     * Turn corners [x1, y1, x2, y2] into a box of fractions of the photo.
+     * $format is "pixels" (corners in photo pixels) or "thousand" (a 0 to 1000 scale).
+     * Returns an empty array when the box has no area left after clamping to the photo.
+     */
+    public static function toFractions(array $rawBox, int $imageWidth, int $imageHeight, string $format): array
+    {
+        self::checkFormat($format);
+
+        [$scaleX, $scaleY] = $format === 'pixels' ? [$imageWidth, $imageHeight] : [1000, 1000];
+
+        [$x1, $y1, $x2, $y2] = $rawBox;
+
+        // Keep every corner inside the photo: 0 to 1.
+        $left = max(0.0, min(1.0, $x1 / $scaleX));
+        $top = max(0.0, min(1.0, $y1 / $scaleY));
+        $right = max(0.0, min(1.0, $x2 / $scaleX));
+        $bottom = max(0.0, min(1.0, $y2 / $scaleY));
+
+        $box = [
+            'x' => round($left, 4),
+            'y' => round($top, 4),
+            'width' => round($right - $left, 4),
+            'height' => round($bottom - $top, 4),
+        ];
+
+        // A box this thin has no area once rounded.
+        return $box['width'] > 0 && $box['height'] > 0 ? $box : [];
+    }
+
+    private static function checkFormat(string $format): void
+    {
+        if (! in_array($format, ['pixels', 'thousand'], true)) {
+            throw new InvalidArgumentException("Unknown box format: $format. Use pixels or thousand in QWEN_BOX_FORMAT.");
+        }
+    }
+
+    // The demo items. The same boxes are in frontend/src/sample/upload.js (a test checks they agree).
+    private static function cannedItems(): array
+    {
+        return json_decode(file_get_contents(resource_path('demo/canned-items.json')), true);
     }
 
     // Each call costs money, so keep an unreadable reply to see what came back.

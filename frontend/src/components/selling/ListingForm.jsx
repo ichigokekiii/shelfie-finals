@@ -60,6 +60,21 @@ function ListingForm({ listing, onSaved, onDeleted }) {
   const cancelDeleteRef = useRef(null)
   const deleteButtonRef = useRef(null)
   const shouldReturnFocus = useRef(false)
+  const alertRef = useRef(null)
+  const noticeRef = useRef(null)
+
+  // The sold button disappears, so focus moves to the message. A new error gets focus too.
+  useEffect(() => {
+    if (notice === 'Marked as sold') {
+      noticeRef.current?.focus()
+    }
+  }, [notice])
+
+  useEffect(() => {
+    if (formError) {
+      alertRef.current?.focus()
+    }
+  }, [formError])
 
   useEffect(() => {
     if (failedSubmits > 0) {
@@ -224,12 +239,12 @@ function ListingForm({ listing, onSaved, onDeleted }) {
           </fieldset>
 
           {formError && (
-            <p role="alert" className="mt-6 text-sm text-danger">
+            <p ref={alertRef} tabIndex={-1} role="alert" className="mt-6 text-sm text-danger">
               {formError}
             </p>
           )}
           {notice && (
-            <p role="status" className="mt-6 text-sm font-semibold text-brand">
+            <p ref={noticeRef} tabIndex={-1} role="status" className="mt-6 text-sm font-semibold text-brand">
               {notice}
             </p>
           )}

@@ -14,6 +14,7 @@ import NotFoundPage from './NotFoundPage'
 const pollEveryMs = 5000
 
 // The sample chat with its messages, until the server's answer replaces it.
+// Sample data in the inbox and thread is removed when the screens are connected to the API.
 function findSampleConversation(id) {
   const conversation = sampleConversations.find((item) => String(item.id) === id)
   return conversation ? { ...conversation, messages: sampleMessages[conversation.id] ?? [] } : null
@@ -26,6 +27,8 @@ function Thread({ id }) {
   const [loadFailed, setLoadFailed] = useState(false)
   const [reloadCount, setReloadCount] = useState(0)
   const endOfMessages = useRef(null)
+  // Messages sent from this screen. A poll that started before a send may not list them yet.
+  const sentMessages = useRef([])
 
   // Asks for the chat now and then every 5 seconds while the tab is visible.
   useEffect(() => {
@@ -35,7 +38,9 @@ function Thread({ id }) {
       try {
         const data = await getConversation(id)
         if (!isActive) return
-        setConversation(data)
+        // Add back any sent message the answer does not list yet, matched by id.
+        const missing = sentMessages.current.filter((sent) => !data.messages.some((m) => m.id === sent.id))
+        setConversation({ ...data, messages: [...data.messages, ...missing] })
         setLoadFailed(false)
       } catch (error) {
         if (!isActive) return
@@ -85,6 +90,7 @@ function Thread({ id }) {
 
   async function handleSend(body) {
     const message = await sendMessage(id, body)
+    sentMessages.current.push(message)
     setConversation((current) => ({ ...current, messages: [...current.messages, message] }))
   }
 

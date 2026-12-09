@@ -58,7 +58,7 @@ function ListingActions({ listing }) {
       // 409 means the item was sold, or you already asked.
       setRequestError(
         error.response?.status === 409
-          ? 'This item is no longer available.'
+          ? 'This item is sold or you already sent a request.'
           : 'Could not send your request. Try again.',
       )
     }
