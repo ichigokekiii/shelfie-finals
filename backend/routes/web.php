@@ -20,7 +20,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
     Route::middleware(['auth', 'admin'])->group(function () {
         Route::get('/', DashboardController::class)->name('dashboard');
-        Route::get('/categories', [CategoryController::class, 'index'])->name('categories.index');
+        Route::resource('categories', CategoryController::class)->only(['index', 'store', 'edit', 'update', 'destroy']);
         Route::get('/listings', [ListingController::class, 'index'])->name('listings.index');
         Route::get('/users', [UserController::class, 'index'])->name('users.index');
         Route::get('/api-docs', [ApiDocsController::class, 'index'])->name('api-docs');
