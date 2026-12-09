@@ -69,6 +69,14 @@ it('shows a hidden or sold listing to its owner', function (array $state) {
         ->assertJsonPath('data.is_owner', true);
 })->with('not public');
 
+it('hides a blocked seller\'s listing from the public', function () {
+    $listing = Listing::factory()->create();
+    // blocked_at is not fillable, so set it the way the admin page does.
+    $listing->seller->forceFill(['blocked_at' => now()])->save();
+
+    $this->getJson("/api/listings/{$listing->id}")->assertNotFound();
+});
+
 it('answers 404 for a deleted listing', function () {
     $listing = Listing::factory()->create();
     $listing->delete();
