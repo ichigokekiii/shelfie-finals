@@ -1,54 +1,16 @@
 <?php
 
-use App\Models\Conversation;
-use App\Models\Listing;
-use App\Models\PurchaseRequest;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
-// Lane B routes answer 501 until they are built. Delete your row once the route is built.
-// When a list is empty, delete the list and its tests too.
+// Every lane B route is built, so the 501 lists are gone. The tests for each route live in
+// DiscoveryTest, ProfileAndSavesTest, MessagesTest and PurchaseRequestsTest.
 
 beforeEach(function () {
     $this->withHeader('Origin', 'http://localhost:5173');
 });
-
-// Route model binding answers 404 for a missing row, so each URL needs a real one.
-function laneBUrl(string $url): string
-{
-    $models = [
-        '{listing}' => Listing::class,
-        '{user}' => User::class,
-        '{conversation}' => Conversation::class,
-        '{purchaseRequest}' => PurchaseRequest::class,
-    ];
-
-    foreach ($models as $placeholder => $model) {
-        if (str_contains($url, $placeholder)) {
-            $url = str_replace($placeholder, $model::factory()->create()->getKey(), $url);
-        }
-    }
-
-    return $url;
-}
-
-dataset('lane B member routes', [
-    ['POST', '/api/listings/{listing}/purchase-requests'],
-    ['GET', '/api/me/purchase-requests'],
-    ['PATCH', '/api/purchase-requests/{purchaseRequest}'],
-]);
-
-it('answers 401 to a guest on a member route', function (string $method, string $url) {
-    $this->json($method, laneBUrl($url))->assertUnauthorized();
-})->with('lane B member routes');
-
-it('answers 501 to a member on a member route', function (string $method, string $url) {
-    $url = laneBUrl($url);
-
-    $this->actingAs(User::factory()->create(), 'web')->json($method, $url)->assertStatus(501);
-})->with('lane B member routes');
 
 // These stay after the route is built.
 it('answers 404 to an ID that is not a number', function (string $url) {
