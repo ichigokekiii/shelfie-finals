@@ -6,9 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreUploadRequest;
 use App\Http\Resources\UploadResource;
 use App\Models\Upload;
+use App\Services\QwenVision;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 
 // Lane A owns this file. See handoff/API-CONTRACT.md.
 class UploadController extends Controller
@@ -43,9 +46,47 @@ class UploadController extends Controller
         return Storage::disk('uploads')->response($upload->path);
     }
 
-    public function detect(Upload $upload)
+    public function detect(Request $request, Upload $upload)
     {
-        abort(501);
+        Gate::forUser($request->user())->authorize('update', $upload);
+
+        // QwenVision reads a file path, and the photo may live in Supabase,
+        // so copy it to a temporary file first.
+        $tempPath = tempnam(sys_get_temp_dir(), 'shelfie-');
+
+        try {
+            file_put_contents($tempPath, Storage::disk('uploads')->get($upload->path));
+            $items = app(QwenVision::class)->detect($tempPath);
+        } catch (RuntimeException $problem) {
+            // Qwen failed or timed out. Hand-drawn boxes are kept, so the seller can still publish.
+            report($problem);
+            $upload->update(['status' => 'detection_failed']);
+
+            return response()->json(['message' => 'Item detection failed. Try again or draw the boxes yourself.'], 502);
+        } finally {
+            // Runs on success and failure alike.
+            @unlink($tempPath);
+        }
+
+        DB::transaction(function () use ($upload, $items) {
+            // A new run replaces Qwen's old suggestions but keeps boxes the seller drew.
+            $upload->candidates()->where('source', 'qwen')->delete();
+
+            foreach ($items as $item) {
+                $upload->candidates()->create([
+                    'label' => $item['label'],
+                    'x' => $item['box']['x'],
+                    'y' => $item['box']['y'],
+                    'width' => $item['box']['width'],
+                    'height' => $item['box']['height'],
+                    'source' => 'qwen',
+                ]);
+            }
+
+            $upload->update(['status' => 'detected']);
+        });
+
+        return new UploadResource($upload->load('candidates'));
     }
 
     public function publish(Upload $upload)
