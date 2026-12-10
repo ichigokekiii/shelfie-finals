@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router'
-import { beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import AuthProvider from './auth/AuthProvider'
 import api from './lib/api'
 import App from './App'
@@ -47,6 +47,8 @@ beforeEach(() => {
   api.get.mockRejectedValue({ response: { status: 401 } })
 })
 
+afterEach(() => vi.unstubAllEnvs())
+
 it('shows the system check at /health', async () => {
   api.get.mockImplementation((path) =>
     path === '/health'
@@ -58,8 +60,8 @@ it('shows the system check at /health', async () => {
   expect(await screen.findByText('Database connected')).toBeInTheDocument()
 })
 
-function signIn() {
-  api.get.mockResolvedValue({ data: { data: user } })
+function signIn(role = 'member') {
+  api.get.mockResolvedValue({ data: { data: { ...user, role } } })
 }
 
 function findHeading(name) {
@@ -70,6 +72,7 @@ it('shows the landing page at / to a guest', async () => {
   renderApp('/')
 
   expect(await findHeading('LandingPage')).toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: 'Go to admin dashboard' })).not.toBeInTheDocument()
 })
 
 it('shows the feed at / to a member', async () => {
@@ -77,6 +80,35 @@ it('shows the feed at / to a member', async () => {
   renderApp('/')
 
   expect(await findHeading('FeedPage')).toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: 'Go to admin dashboard' })).not.toBeInTheDocument()
+})
+
+it.each(['/', '/me/about'])('links an admin on %s to the configured dashboard', async (path) => {
+  vi.stubEnv('VITE_ADMIN_URL', 'http://localhost:8020/admin')
+  signIn('admin')
+  renderApp(path)
+
+  expect(await screen.findByRole('link', { name: 'Go to admin dashboard' }))
+    .toHaveAttribute('href', 'http://localhost:8020/admin')
+})
+
+it('uses the browser hostname for the local admin dashboard', async () => {
+  vi.stubEnv('VITE_ADMIN_URL', '')
+  vi.stubEnv('VITE_DEFAULT_ADMIN_URL', 'http://127.0.0.1:8010/admin')
+  signIn('admin')
+  renderApp('/')
+
+  expect(await screen.findByRole('link', { name: 'Go to admin dashboard' }))
+    .toHaveAttribute('href', 'http://localhost:8010/admin')
+})
+
+it('preserves an explicitly configured remote admin dashboard', async () => {
+  vi.stubEnv('VITE_ADMIN_URL', 'https://admin.example.test/admin')
+  signIn('admin')
+  renderApp('/')
+
+  expect(await screen.findByRole('link', { name: 'Go to admin dashboard' }))
+    .toHaveAttribute('href', 'https://admin.example.test/admin')
 })
 
 it('shows neither home page while the session is being checked', () => {

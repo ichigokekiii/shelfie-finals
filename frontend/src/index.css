@@ -13,3 +13,10 @@
 body {
   @apply bg-paper text-ink antialiased;
 }
+
+/* Leave room for the floating admin link below the phone's sticky Next button. */
+@media (width < 48rem) {
+  body:has([data-admin-dashboard-link]) [data-sell-selector-bar] {
+    bottom: 4.5rem;
+  }
+}

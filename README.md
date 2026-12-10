@@ -63,6 +63,8 @@ npm run dev
 Open [Shelfie home](http://localhost:5173/) to see the public home page.
 The [health check](http://localhost:5173/health) should say **Database connected**.
 
+If you use different ports, set `APP_FRONTEND_URL` in `backend/.env` to the React address and include its host and port (for example, `localhost:5180`) in `SANCTUM_STATEFUL_DOMAINS`. Set `API_PROXY_TARGET` when starting Vite to point at Laravel. The demo launcher already sets the return address from `WEB_PORT`. Open both apps using `localhost` so they share the session cookie. For a separate production admin host, set `VITE_ADMIN_URL` to the full Laravel dashboard URL before building React.
+
 ## Checks
 
 From the project root, this runs the backend and frontend tests and builds both apps' assets:

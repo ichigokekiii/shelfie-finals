@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router'
+import useAuth from './auth/useAuth'
 import ErrorBoundary from './components/ErrorBoundary'
 import HealthPage from './components/HealthPage'
 import ProtectedRoute from './components/ProtectedRoute'
@@ -18,7 +19,25 @@ import SellerPage from './pages/SellerPage'
 import SellPage from './pages/SellPage'
 import ThreadPage from './pages/ThreadPage'
 
+const loopbackHosts = ['localhost', '127.0.0.1']
+
+function adminDashboardUrl() {
+  const configuredUrl = import.meta.env.VITE_ADMIN_URL || import.meta.env.VITE_DEFAULT_ADMIN_URL
+  const dashboard = new URL(configuredUrl, window.location.origin)
+  const currentHost = window.location.hostname
+
+  // Session cookies belong to one hostname, even when both servers run locally.
+  if (dashboard.hostname !== currentHost && loopbackHosts.includes(dashboard.hostname) && loopbackHosts.includes(currentHost)) {
+    dashboard.hostname = currentHost
+    return dashboard.href
+  }
+
+  return configuredUrl
+}
+
 function App() {
+  const { user } = useAuth()
+
   return (
     <ErrorBoundary>
       <SessionExpiredRedirect />
@@ -52,6 +71,15 @@ function App() {
 
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
+      {user?.role === 'admin' && (
+        <a
+          data-admin-dashboard-link
+          href={adminDashboardUrl()}
+          className="fixed right-4 bottom-4 z-10 flex min-h-11 items-center rounded-full bg-brand px-4 text-sm font-semibold text-white shadow-md hover:bg-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand sm:right-6 lg:right-8"
+        >
+          Go to admin dashboard
+        </a>
+      )}
     </ErrorBoundary>
   )
 }

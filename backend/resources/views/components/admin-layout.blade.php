@@ -19,13 +19,17 @@
 
                 {{-- @can asks the "admin" Gate, so members on the 403 page see no admin links. --}}
                 @can('admin')
-                    <nav aria-label="Main" class="order-last flex w-full flex-wrap items-center gap-2 md:order-none md:w-auto">
+                    <nav aria-label="Main" class="order-last flex w-full flex-wrap items-center gap-2 lg:order-none lg:w-auto">
                         @foreach (['admin.dashboard' => 'Dashboard', 'admin.categories.index' => 'Categories', 'admin.listings.index' => 'Listings', 'admin.users.index' => 'Users', 'admin.api-docs' => 'API docs'] as $name => $label)
                             <a href="{{ route($name) }}" @if (request()->routeIs($name)) aria-current="page" @endif
                                 class="flex h-11 items-center rounded-full px-4 font-semibold hover:bg-stone-200/70 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand aria-[current=page]:text-brand aria-[current=page]:underline aria-[current=page]:underline-offset-8">
                                 {{ $label }}
                             </a>
                         @endforeach
+                        <a href="{{ config('app.frontend_url') }}"
+                            class="flex h-11 items-center rounded-full px-4 font-semibold text-brand hover:bg-stone-200/70 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand">
+                            Back to main screen
+                        </a>
                     </nav>
                 @endcan
 

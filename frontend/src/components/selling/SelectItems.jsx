@@ -65,7 +65,7 @@ function SelectItems({ upload, initialSelectedIds, initialDrawn, startDrawing = 
             </p>
           </div>
 
-          <div className="sticky bottom-0 -mx-4 mt-3 border-t border-ink bg-paper px-4 py-3 sm:-mx-6 sm:px-6 md:static md:mx-0 md:px-0">
+          <div data-sell-selector-bar className="sticky bottom-0 -mx-4 mt-3 border-t border-ink bg-paper px-4 py-3 sm:-mx-6 sm:px-6 md:static md:mx-0 md:px-0">
             <SelectorBar
               count={selection.selectedIds.length}
               total={selection.candidates.length}
